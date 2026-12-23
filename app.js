@@ -1,7 +1,7 @@
-import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices} from './ui.js?v=5'
+import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices} from './ui.js?v=6'
 import {fixtures,standings} from './engine.js?v=5'
 import {active,begin,getSession,getFilm} from './store.js?v=5'
-import {studio,scorecard} from './enter.js?v=5'
+import {studio,scorecard} from './enter.js?v=6'
 
 const items=[['home','首页'],['watch','观赛厅'],['coach','当教练'],['code','写程序'],['stats','战绩']]
 const nav=$('nav'),games=fixtures()
