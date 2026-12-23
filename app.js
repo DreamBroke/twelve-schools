@@ -1,7 +1,7 @@
 import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices} from './ui.js?v=3'
 import {fixtures,standings} from './engine.js?v=3'
-import {active,begin,getSession,getFilm} from './store.js?v=3'
-import {studio,scorecard} from './enter.js?v=3'
+import {active,begin,getSession,getFilm} from './store.js?v=4'
+import {studio,scorecard} from './enter.js?v=4'
 
 const items=[['home','首页'],['watch','观赛厅'],['coach','当教练'],['code','写程序'],['stats','战绩']]
 const nav=$('nav'),games=fixtures()
@@ -20,7 +20,7 @@ async function fileJSON(path,digest){
  return JSON.parse(new TextDecoder().decode(bytes))
 }
 async function league(){
- if(!cache)cache=Promise.all([load('maps.json?v=3',true),load('cup.json?v=3')]).then(async([dataBytes,meta])=>({
+ if(!cache)cache=Promise.all([load('maps.json?v=3',true),load('cup.json?v=4')]).then(async([dataBytes,meta])=>({
   dataBytes,maps:JSON.parse(new TextDecoder().decode(dataBytes)),cup:await fileJSON('season.json',meta.season),build:meta.build,digests:meta.digests
  })).catch(e=>{cache=null;throw e})
  return cache

@@ -1,5 +1,5 @@
 import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,choices,terrain,table,mapName,download} from './ui.js?v=3'
-import {active,begin,pause,sessions,getSession} from './store.js?v=3'
+import {active,begin,pause,sessions,getSession,isCurrent} from './store.js?v=4'
 import {standings} from './engine.js?v=3'
 import {LIMIT,drafts,fileName,sourceText,validate} from './program.js'
 const presets=[
@@ -190,11 +190,11 @@ export function scorecard(d,id){
    return
   }
   if(id!==s.id)history.replaceState(null,'','#stats/'+s.id)
-  const trial=!!s.trial,boss=!!s.boss,old=s.build!==d.build,kind=s.config.kind,total=trial?1:boss?24:288
+  const trial=!!s.trial,boss=!!s.boss,old=!isCurrent(s,d.build),kind=s.config.kind,total=trial?1:boss?24:288
   const single=trial||boss||old
   root.innerHTML=title(old?'旧版战绩':boss?'Astra 邀请赛':trial?'训练战绩':'个人联赛','战绩只存在当前浏览器，清除网站数据前请自行备份。',
   boss?'<a class="btn light" href="#astra">返回邀请赛</a>':`<a class="btn light" href="#${kind===13?'code':'coach'}">返回${kind===13?'编辑器':'战术板'}</a>`)+
-  `<div class="spread archive"><select id="session" aria-label="选择战绩">${options(list.map((x,i)=>[x.id,(x.build!==d.build?'旧版 · ':'')+(x.boss?'Astra':x.trial?'练习':'联赛')+' '+(list.length-i)+'　'+describe(x.config)+'　'+date(x.created)]),s.id)}</select><div class="line">
+  `<div class="spread archive"><select id="session" aria-label="选择战绩">${options(list.map((x,i)=>[x.id,(!isCurrent(x,d.build)?'旧版 · ':'')+(x.boss?'Astra':x.trial?'练习':'联赛')+' '+(list.length-i)+'　'+describe(x.config)+'　'+date(x.created)]),s.id)}</select><div class="line">
   ${kind===13?'<button id="keep" class="more">保存参赛程序</button>':''}<button id="csv" class="more">导出战绩</button></div></div>
   <div class="scorebox"><div class="spread"><div><span class="eyebrow">${html(describe(s.config))}</span><h2 id="score"></h2></div><div class="record" id="record"></div></div>
   <progress id="bar" max="${total}" value="0"></progress>
