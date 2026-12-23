@@ -1,0 +1,151 @@
+.viewerPage{
+  --v-bg:#08172e;--v-accent:#60f2e0;--v-line:#314259;--v-soft:#b6c7da;
+  position:fixed;inset:0;z-index:20;width:100%;height:100vh;height:100dvh;max-width:none;
+  display:flex;flex-direction:column;isolation:isolate;overflow:hidden;background:var(--v-bg);color:#f3f7ff;
+  margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  line-height:1.35;user-select:none;font-variant-numeric:tabular-nums;overscroll-behavior:none;
+}
+.viewerPage [hidden]{display:none!important}
+.viewerPage button,.viewerPage select{
+  border:0;border-radius:9px;cursor:pointer;color:inherit;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:0 9px;min-width:38px;height:38px;line-height:1;touch-action:manipulation;
+  font-size:14px;font-weight:600;background:transparent;text-shadow:none;box-shadow:none
+}
+.viewerPage button:hover,.viewerPage button:active{background:#ffffff1a;color:var(--v-accent)}
+.viewerPage :is(button,select,input):focus-visible{outline:2px solid var(--v-accent);outline-offset:1px}
+.viewerPage button[aria-pressed=true]{background:#233d57;color:var(--v-accent)}
+.viewerPage .vIcon{flex:none;display:block;height:20px;width:20px}
+.viewerPage .vTop,.viewerPage .vBottom{
+  flex:none;padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right));
+}
+.viewerPage .vTop,.viewerPage .vControls{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px}
+.viewerPage .vTop{min-height:80px;padding-block:11px}
+.viewerPage :is(.vTitle,.vTools,.vMatch,.vScore,.vRun,.vTimeline,.vCameras,.vJump,.vName,.vTabs,.vFinal,.vFinalTools){display:flex;align-items:center;gap:8px}
+.viewerPage .vTitle{font-size:14px;color:var(--v-soft);gap:12px;min-width:0}
+.viewerPage .vTitle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewerPage [data-v=back],.viewerPage .vTools button,.viewerPage [data-v=follow],.viewerPage select,.viewerPage .vJump button{background:#172b45}
+.viewerPage .vTools,.viewerPage .vJump{justify-content:flex-end}
+.viewerPage .vMatch{gap:0;justify-content:center;min-width:0}
+.viewerPage .vSide{min-width:0;width:clamp(145px,15vw,240px);height:58px;display:flex;flex-direction:column;justify-content:center;gap:3px;padding-inline:15px}
+.viewerPage .vS0{align-items:flex-end;background:linear-gradient(90deg,transparent,#2777ef42);border-right:3px solid #459dff}
+.viewerPage .vS1{align-items:flex-start;background:linear-gradient(270deg,transparent,#f54d6940);border-left:3px solid #ff7286}
+.viewerPage .vName{color:#fff;font-size:17px;font-weight:700;max-width:100%;overflow:hidden;white-space:nowrap}
+.viewerPage .vName>span{max-width:100%;color:inherit;gap:7px}
+.viewerPage .vName>span>span{overflow:hidden;text-overflow:ellipsis;color:inherit}
+.viewerPage .vName svg{width:22px!important;height:24px}
+.viewerPage .vS0 .vName>span{flex-direction:row-reverse}
+.viewerPage .vSide small{font-size:12px;color:#a7d3ff}
+.viewerPage .vS1 small{color:#ffbcc6}
+.viewerPage .vScore{gap:9px;font:700 30px/1 Arial,sans-serif;justify-content:center;padding-inline:15px}
+.viewerPage .vScore b{text-align:center;min-width:1.2em}
+.viewerPage .vScore span{color:#667d97;font-size:23px}
+.viewerPage .vScore b:first-child,.viewerPage .vFinal b:first-child{color:#75bdff}
+.viewerPage .vScore b:last-child,.viewerPage .vFinal b:last-child{color:#ff8898}
+.viewerPage .vStage{flex:1 1 auto;position:relative;min-height:0;background:#dcf0f2;overflow:hidden}
+.viewerPage .vStage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.viewerPage .vStage canvas:active{cursor:grabbing}
+.viewerPage .vZoom{position:absolute;right:max(18px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px}
+.viewerPage .vZoom button{background:#0a203cee;box-shadow:0 1px 4px #142f502e}
+.viewerPage .vZoom button:hover{background:#143763}
+.viewerPage .vFinish,.viewerPage .vHelp{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 18px 60px #0b213854;
+  width:min(92%,390px);background:#091a31f7;border-radius:19px;border:1px solid #ffffff21;max-height:96%;overflow:auto;
+  padding:26px 24px;text-align:center;color:white
+}
+.viewerPage .vFinish>[data-v=close],.viewerPage .vHelp>[data-v=hide]{position:absolute;right:6px;top:6px;color:#becbdc}
+.viewerPage .vEyebrow{font-size:13px;color:var(--v-accent);letter-spacing:1px}
+.viewerPage .vFinal,.viewerPage .vFinalTools{justify-content:center;gap:18px}
+.viewerPage .vFinal{font-size:22px;margin:10px 0 8px}
+.viewerPage .vFinal b{font-size:36px}
+.viewerPage .vReason,.viewerPage .vHelp p{font-size:14px;color:#cad6e4;line-height:1.7;margin:10px 0 0}
+.viewerPage .vFinalTools{margin-top:21px;gap:10px}
+.viewerPage .vFinalTools button{background:#233b57;min-width:108px;height:42px}
+.viewerPage .vFinalTools [data-v=replay]{background:var(--v-accent);color:var(--v-bg)}
+.viewerPage .vHelp{text-align:left}
+.viewerPage .vHelp strong{font-size:18px}
+.viewerPage .vBottom{padding-block:9px 15px}
+.viewerPage .vTimeline{gap:16px;margin-bottom:7px}
+.viewerPage .vCounter{min-width:112px;text-align:center;font-size:13px;color:var(--v-soft)}
+.viewerPage .vCounter strong{color:var(--v-accent);font-size:16px}
+.viewerPage .vTrack{flex:1;min-width:0;position:relative;margin-inline:2px}
+.viewerPage .vTrack input{
+  display:block;cursor:pointer;width:100%;height:30px;margin:0;padding:0;background:transparent;
+  accent-color:var(--v-accent);appearance:none;-webkit-appearance:none;border:0;touch-action:none
+}
+.viewerPage .vTrack input::-webkit-slider-runnable-track{border-radius:6px;height:5px;background:linear-gradient(to right,var(--v-accent) var(--played),#3b506b var(--played))}
+.viewerPage .vTrack input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:white;border:3px solid #3bd5ce;border-radius:100%;height:16px;width:16px;margin-top:-5.5px}
+.viewerPage .vTrack input::-moz-range-track{height:5px;border-radius:6px;background:#3b506b}
+.viewerPage .vTrack input::-moz-range-progress{height:5px;background:var(--v-accent)}
+.viewerPage .vTicks{position:absolute;inset:0 8px;pointer-events:none}
+.viewerPage .vTicks i{position:absolute;bottom:1px;width:7px;height:5px;background:#ffca65;clip-path:polygon(50% 0,100% 100%,0 100%);transform:translateX(-50%)}
+.viewerPage .vTabs{background:#11243f;border-radius:10px;padding:3px;gap:1px}
+.viewerPage .vTabs button{height:32px;color:var(--v-soft)}
+.viewerPage .vTabs [aria-pressed=true]{background:#37506f;color:white}
+.viewerPage .vTabs [data-view="0"][aria-pressed=true]{background:#1a5fc0}
+.viewerPage .vTabs [data-view="1"][aria-pressed=true]{background:#ad334b}
+.viewerPage .vRun{justify-content:center;gap:6px}
+.viewerPage .vRun [data-v=pause]{width:46px;height:46px;border-radius:50%;background:var(--v-accent);color:#05202c}
+.viewerPage .vRun [data-v=pause]:hover{background:#97fff1}
+.viewerPage select{padding-inline:7px;min-width:62px;font:600 14px/1 Arial,sans-serif;width:auto;color-scheme:dark}
+.viewerPage .vJump button{font-size:13px;padding:0 12px}
+.viewerPage .vJump .vIcon{width:15px;color:#ffca65}
+.viewerPage .vJump b{font-weight:500;color:var(--v-soft)}
+@media(max-width:930px){
+  .viewerPage .vJump button{padding:0 8px}
+  .viewerPage .vRun,.viewerPage .vJump,.viewerPage .vCameras{gap:3px}
+  .viewerPage .vJump .vIcon{display:none}
+  .viewerPage .vTop,.viewerPage .vControls{gap:8px}
+  .viewerPage .vTop,.viewerPage .vBottom{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+  .viewerPage [data-v=follow] span{display:none}
+}
+@media(max-width:760px) and (min-height:501px){
+  .viewerPage .vTop{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 10px 8px}
+  .viewerPage .vMatch{grid-column:1/-1;grid-row:2}
+  .viewerPage .vSide{flex:1;height:48px;padding-inline:6px}
+  .viewerPage .vScore{padding-inline:7px;gap:1px;font-size:24px}
+  .viewerPage .vName{font-size:14px}
+  .viewerPage .vName svg{display:none}
+  .viewerPage .vSide small{font-size:11px}
+  .viewerPage .vZoom{right:10px;top:auto;bottom:9px;transform:none;flex-direction:row}
+  .viewerPage .vZoom button{height:34px;min-width:34px;padding:5px}
+  .viewerPage .vBottom{padding-block:5px 10px}
+  .viewerPage .vTimeline{gap:4px;margin:0 0 2px}
+  .viewerPage .vCounter{min-width:98px;font-size:12px}
+  .viewerPage .vControls{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  .viewerPage .vRun{grid-row:1;grid-column:1/-1;gap:clamp(3px,2.6vw,22px)}
+  .viewerPage .vRun button{height:40px}
+  .viewerPage .vTabs button,.viewerPage .vJump button{font-size:13px;padding:0 6px}
+  .viewerPage .vJump button{gap:3px}
+  .viewerPage .vCameras{gap:5px}
+  .viewerPage .vJump{gap:6px}
+}
+@media(max-width:370px),(max-height:500px) and (max-width:760px){
+  .viewerPage .vJump b{display:none}
+  .viewerPage .vRun{gap:1px}
+}
+@media(max-height:500px){
+  .viewerPage .vTop{padding-block:3px;min-height:46px}
+  .viewerPage .vTitle span{font-size:12px}
+  .viewerPage .vTitle,.viewerPage .vTools,.viewerPage .vCameras{gap:3px}
+  .viewerPage .vName{font-size:14px}
+  .viewerPage .vName svg{display:none}
+  .viewerPage .vSide{width:120px;height:40px;gap:2px;padding-inline:6px}
+  .viewerPage .vSide small{font-size:11px}
+  .viewerPage .vScore{font-size:21px;padding-inline:7px;gap:1px}
+  .viewerPage .vBottom{padding-block:0 4px}
+  .viewerPage .vTimeline{margin:0}
+  .viewerPage .vTrack input{height:23px}
+  .viewerPage button,.viewerPage select{font-size:12px;height:33px;min-width:32px;padding:0 5px}
+  .viewerPage .vTabs{padding:1px}
+  .viewerPage .vRun [data-v=pause]{height:36px;width:36px}
+  .viewerPage .vFinish,.viewerPage .vHelp{padding:12px 24px}
+  .viewerPage .vFinal,.viewerPage .vReason,.viewerPage .vFinalTools{margin:4px 0}
+  .viewerPage .vFinal b{font-size:25px}
+  .viewerPage .vFinalTools button{height:32px}
+}
+@media(max-height:500px) and (max-width:615px){
+  .viewerPage .vTitle span,.viewerPage .vName svg,.viewerPage [data-v=follow],.viewerPage .vTools [data-v=full],.viewerPage [data-v=first],.viewerPage [data-v=last]{display:none}
+  .viewerPage .vSide{width:min(25vw,110px)}
+  .viewerPage .vControls{gap:3px}
+}
