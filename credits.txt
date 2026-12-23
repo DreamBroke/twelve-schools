@@ -15,10 +15,10 @@
 入门包说明　https://github.com/aichallenge/aichallenge/blob/4237971f22767ef7f439d297e4e6ad7c458415dc/ants/dist/starter_bots/cpp/README.txt
 
 观赛档案来自本项目实际运行的 1,584 场比赛。回放依据对局轨迹在浏览器中重绘。
-档案中北华队使用了 Mathis Lichtenberger 的 AI Challenge 2011 冠军程序 xathis。
+早期研究参考了 Mathis Lichtenberger 的 AI Challenge 2011 冠军程序 xathis。
 作者项目　https://github.com/xathis/AI-Challenge-2011-bot
 独立站的裁判与校队策略用 C++ 重新实现，本站未分发 xathis 的源码或程序。
-教练与编程参赛采用浏览器版的独立赛程，战果可与观赛档案不同。
+观赛、教练与编程参赛共用同一份浏览器裁判和校队程序。
 
 二　界面与选手运行环境
 

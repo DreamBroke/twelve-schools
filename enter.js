@@ -1,6 +1,6 @@
-import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,choices,terrain,table,mapName,download} from './ui.js'
-import {active,begin,pause,sessions,getSession} from './store.js'
-import {standings} from './engine.js'
+import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,choices,terrain,table,mapName,download} from './ui.js?v=3'
+import {active,begin,pause,sessions,getSession} from './store.js?v=3'
+import {standings} from './engine.js?v=3'
 import {LIMIT,drafts,fileName,sourceText,validate} from './program.js'
 const presets=[
  ['均衡发展',[65,65,58,50]],['抢矿爆兵',[98,42,40,17]],['抱团强攻',[45,96,22,88]],['稳守反击',[79,50,97,63]]
@@ -17,8 +17,8 @@ const put=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v));return true}
 const guide='<a class="more" href="#rules">'+icon('book')+'赛题与接口</a>'
 const clock=t=>t<60000?(t/1000).toFixed(1)+' 秒':Math.floor(t/60000)+' 分 '+Math.floor((t%60000)/1000)+' 秒'
 const date=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
-const describe=c=>c.kind===13?'程序 · '+c.label:'教练 · '+c.label
-export function studio(d,kit){
+const describe=c=>c.kind<12?names[c.kind]:c.kind===13?'程序 · '+c.label:'教练 · '+c.label
+export function studio(d,kit,boss=false){
  const isCode=!!kit
  const kind=isCode?13:12
  let tune=get('tune',presets[0][1])
@@ -32,13 +32,13 @@ export function studio(d,kit){
  <label>环境种子<input id="seed" type="number" step="1" min="0" max="2147483647" value="8104" inputmode="numeric"></label>
  <button class="btn trial" id="trial">${icon('play')}训练一局</button>
  <p class="note">训练图与正式地图分开。可以改种子、换边，看看战术能否适应不同开局。</p></section>`
- const entry=`<div class="join"><div><h3>加入十二校联赛</h3><p>12 支校队，每队 24 局。个人榜使用 C++ 重赛成绩。</p></div><button class="btn primary" id="join">${icon('cup')}一键参赛</button></div>
+ const entry=`<div class="join"><div><h3>${boss?'对阵 Astra':'加入十二校联赛'}</h3><p>${boss?'12 张正式地图，红蓝换边，共 24 局。':'12 支校队，每队 24 局。打完查看你的名次。'}</p></div><button class="btn primary" id="join">${icon('cup')}${boss?'开始挑战':'一键参赛'}</button></div>
  <p id="alert" role="alert"></p><p class="note">报名时固定当前${isCode?'程序':'战术'}。每局在本机计算，战绩保存在当前浏览器。请留在站内，关闭页面后可从战绩页续赛。</p>`
  const coach=`<section class="panel config"><div class="spread"><h2>战术板</h2><button class="more" id="reset">恢复默认</button></div>
  <div class="pills">${presets.map(([name],i)=>`<button data-preset="${i}">${name}</button>`).join('')}</div>
  ${sliders.map(([h,p,l,r],i)=>`<div class="slider"><div class="spread"><label for="s${i}">${h}</label><output id="out${i}"></output></div><p>${p}</p><input id="s${i}" type="range" min="0" max="100"><div class="spread"><small>${l}</small><small>${r}</small></div></div>`).join('')}</section>`
  const editor=kit?`<section class="editor">
- <div class="spread copybar"><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><a href="./problem.txt?v=2" download class="more">下载题面</a></div>
+ <div class="spread copybar"><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><a href="./problem.txt?v=3" download class="more">下载题面</a></div>
  <div class="source" id="source">
  <div class="editbar"><span class="filename"><b>JS</b><span id="filename"></span></span><button id="import">上传文件</button><button id="save">另存</button><button id="wide" aria-pressed="false">展开</button></div>
  <div class="padCode"><div class="gutter" aria-hidden="true"><pre id="lines"></pre></div>
@@ -48,7 +48,7 @@ export function studio(d,kit){
  </div>
  <input type="file" id="file" accept=".js,.txt,text/javascript,application/javascript,text/plain" hidden>
  <div id="legacy" hidden></div></section>`:''
- root.innerHTML=title(isCode?'写程序参赛':'当教练',isCode?'把题面发给 AI，让它生成一个 decide.js 文件。上传这一个文件，就能参加全部 288 局。':'选一套战术或调节四项偏好。你负责赛前部署，比赛开始后由机甲自主行动。',guide)+
+ root.innerHTML=title(boss?(isCode?'用程序挑战 Astra':'带队挑战 Astra'):isCode?'写程序参赛':'当教练',boss?'可以先找一支校队练手。与 Astra 的对局单独保存，胜场多的一方获胜。':isCode?'把题面发给 AI，让它生成一个 decide.js 文件。上传这一个文件，就能参加全部 288 局。':'选一套战术或调节四项偏好。你负责赛前部署，比赛开始后由机甲自主行动。',guide)+
  `<div class="columns studio"><div>${isCode?editor:coach}${entry}</div>${settings}</div>`
  if(isCode){
   const code=$('#code'),source=$('#source'),picker=$('#file'),length=$('#length'),draft=$('#draftStatus'),lines=$('#lines')
@@ -164,15 +164,16 @@ export function studio(d,kit){
   if(+$('#seat').value)teams.reverse()
   one.disabled=all.disabled=true
   try{
-   const id=await begin({config,trial:trial?{teams,map:+$('#map').value,seed}:null,...d})
+   const id=await begin({config,boss:boss&&!trial,trial:trial?{teams,map:+$('#map').value,seed}:null,...d})
    if(err.isConnected)location.hash='stats/'+id
   }catch(e){err.textContent=e.message;toast(e.message)}
   finally{one.disabled=all.disabled=false}
  }
  one.onclick=()=>run(true);all.onclick=()=>run(false)
 }
-const outcome=r=>{const seat=r.teams[0]>=12?0:1;return Math.sign(r.score[seat]-r.score[1-seat])}
-const rival=r=>r.teams.find(i=>i<12)
+const mySeat=r=>r.teams.includes(14)?1-r.teams.indexOf(14):+(r.teams[1]>=12)
+const outcome=r=>{const seat=mySeat(r);return Math.sign(r.score[seat]-r.score[1-seat])}
+const rival=r=>r.teams[1-mySeat(r)]
 function csv(s){
  const head='场次,地图,种子,蓝方,红方,蓝方分数,红方分数,回合数,我的结果'
  const rows=s.rows.map((g,i)=>[i+1,mapName(g.map),g.seed,...g.teams.map(t=>names[t]),...g.score,g.turn,['负','平','胜'][1+outcome(g)]].join(','))
@@ -189,20 +190,22 @@ export function scorecard(d,id){
    return
   }
   if(id!==s.id)history.replaceState(null,'','#stats/'+s.id)
-  const trial=!!s.trial,kind=s.config.kind,total=trial?1:288
-  root.innerHTML=title(trial?'训练战绩':'个人联赛','战绩只存在当前浏览器，清除网站数据前请自行备份。',
-  `<a class="btn light" href="#${kind===13?'code':'coach'}">返回${kind===13?'编辑器':'战术板'}</a>`)+
-  `<div class="spread archive"><select id="session" aria-label="选择战绩">${options(list.map((x,i)=>[x.id,(x.trial?'练习':'联赛')+' '+(list.length-i)+'　'+describe(x.config)+'　'+date(x.created)]),s.id)}</select><div class="line">
+  const trial=!!s.trial,boss=!!s.boss,old=s.build!==d.build,kind=s.config.kind,total=trial?1:boss?24:288
+  const single=trial||boss||old
+  root.innerHTML=title(old?'旧版战绩':boss?'Astra 邀请赛':trial?'训练战绩':'个人联赛','战绩只存在当前浏览器，清除网站数据前请自行备份。',
+  boss?'<a class="btn light" href="#astra">返回邀请赛</a>':`<a class="btn light" href="#${kind===13?'code':'coach'}">返回${kind===13?'编辑器':'战术板'}</a>`)+
+  `<div class="spread archive"><select id="session" aria-label="选择战绩">${options(list.map((x,i)=>[x.id,(x.build!==d.build?'旧版 · ':'')+(x.boss?'Astra':x.trial?'练习':'联赛')+' '+(list.length-i)+'　'+describe(x.config)+'　'+date(x.created)]),s.id)}</select><div class="line">
   ${kind===13?'<button id="keep" class="more">保存参赛程序</button>':''}<button id="csv" class="more">导出战绩</button></div></div>
   <div class="scorebox"><div class="spread"><div><span class="eyebrow">${html(describe(s.config))}</span><h2 id="score"></h2></div><div class="record" id="record"></div></div>
   <progress id="bar" max="${total}" value="0"></progress>
   <div class="spread"><span id="message"></span><button id="control" class="btn glass" hidden></button></div></div>
   <p role="alert" id="alert"></p><p class="note" id="detail"></p>
-  <div class="columns results ${trial?'single':''}"><section id="board" ${trial?'hidden':''}></section>
+  <div id="invite"></div>
+  <div class="columns results ${single?'single':''}"><section id="board" ${single?'hidden':''}></section>
   <section>${head('比赛回放','<span id="amount"></span>')}
-  <div class="panel library"><div class="line halves" ${trial?'hidden':''}><select id="filter" aria-label="对手筛选">${options([[-1,'全部对手'],...choices],-1)}</select><select aria-label="赛果筛选" id="outcome"><option value="">全部结果</option><option value="1">胜</option><option value="0">平</option><option value="-1">负</option></select></div>
+  <div class="panel library"><div class="line halves" ${single?'hidden':''}><select id="filter" aria-label="对手筛选">${options([[-1,'全部对手'],...choices],-1)}</select><select aria-label="赛果筛选" id="outcome"><option value="">全部结果</option><option value="1">胜</option><option value="0">平</option><option value="-1">负</option></select></div>
   <div id="replays"></div><div class="spread paging" id="pages"></div></div></section></div>
-  ${trial?'':`<details class="panel explainer"><summary>个人榜怎么算？</summary><p>用同版本十二校 C++ 重赛的 1,584 局作基础。你在 12 张地图上和每所学校交换出生位各赛一次，共 288 局，双方战绩同时更新。13 支队伍各赛 288 局，总共 1,872 局。胜 1 分，平 0.5 分，负 0 分，同分并列。打完后才给最终名次，不与其他观众比较。</p></details>`}`
+  ${single?'':`<details class="panel explainer"><summary>个人榜怎么算？</summary><p>观赛厅里的 1,584 局是校队之间的全部比赛。你在 12 张地图上和每所学校交换出生位各赛一次，共 288 局，双方战绩同时更新。13 支队伍各赛 288 局，总共 1,872 局。胜 1 分，平 0.5 分，负 0 分，同分并列。打完后才给最终名次，不与其他观众比较。</p></details>`}`
   $('#session').onchange=e=>location.hash='stats/'+e.target.value
   if(kind===13)$('#keep').onclick=()=>download('decide.js',s.config.code)
   $('#csv').onclick=()=>csv(s)
@@ -212,7 +215,7 @@ export function scorecard(d,id){
    const pages=Math.max(1,Math.ceil(filtered.length/8));page=Math.min(pages,page)
    $('#amount').textContent=filtered.length+' 局'
    $('#replays').innerHTML=filtered.slice((page-1)*8,page*8).map(g=>{
-    const i=+(g.teams[1]>=12)
+    const i=mySeat(g)
     return `<a class="bout" href="#local/${s.id}/${g.i}"><span class="verdict v${outcome(g)}">${['负','平','胜'][1+outcome(g)]}</span><div><b>对阵 ${names[rival(g)]}</b><small>第 ${g.i+1} 局 · ${mapName(g.map)} · ${g.turn} 回合</small></div><div><b>${g.score[i]} : ${g.score[1-i]}</b><small>我方执${i?'红':'蓝'}</small></div>${icon('play')}</a>`
    }).join('')||'<p class="empty">'+(s.rows.length?'没有匹配的对局':'完赛即可查看回放')+'</p>'
    $('#pages').innerHTML=pages<=1?'':`<button id="prev" ${page===1?'disabled':''}>上一页</button><small>${page} / ${pages}</small><button id="next" ${page===pages?'disabled':''}>下一页</button>`
@@ -224,7 +227,7 @@ export function scorecard(d,id){
    if(active?.s.id===s.id)pause()
    else{
     btn.disabled=true
-    try{await begin({previous:s,...d});update()}catch(e){toast(e.message);btn.disabled=false}
+    try{if(old){const id=await begin({config:s.config,boss,trial:s.trial,...d});if(!off)location.hash='stats/'+id}else{await begin({previous:s,...d});update()}}catch(e){toast(e.message);btn.disabled=false}
    }
   }
   let wasRunning=false
@@ -237,19 +240,27 @@ export function scorecard(d,id){
    wasRunning=!!run
    const done=s.rows.length,complete=done===total
    const wins=s.rows.filter(r=>outcome(r)===1).length,loss=s.rows.filter(r=>outcome(r)===-1).length,draw=done-wins-loss
-   const final=!trial&&complete?standings(d.cup,s.rows):null
+   const final=!single&&complete?standings(d.cup,s.rows):null
    const rank=final?.find(t=>t.i===12).rank
-   $('#score').textContent=complete?(trial?['训练失利','训练平局','训练获胜'][1+outcome(s.rows[0])]:(final.filter(t=>t.rank===rank).length>1?'并列':'')+'第 '+rank+' 名 / 13 队'):(run?'比赛中':'已暂停')+'　'+done+' / '+total+' 局'
+   $('#score').textContent=old?'旧版记录　'+done+' / '+total+' 局':complete?(boss?(wins>loss?'挑战成功':wins===loss?'战成平手':'Astra 获胜'):trial?['训练失利','训练平局','训练获胜'][1+outcome(s.rows[0])]:(final.filter(t=>t.rank===rank).length>1?'并列':'')+'第 '+rank+' 名 / 13 队'):(run?'比赛中':'已暂停')+'　'+done+' / '+total+' 局'
    $('#record').innerHTML=`<div><b>${wins}</b>胜</div><div><b>${draw}</b>平</div><div><b>${loss}</b>负</div>${trial?'':'<div><b>'+(wins+.5*draw)+'</b>积分</div>'}`
    $('#bar').value=done;$('#bar').hidden=complete
-   $('#message').textContent=run?(run.pausing?'正在打完当前一局…':'第 '+(done+1)+' 局　·　'+(run.turn?'已推进 '+run.turn+' 回合':'准备开局')+'　·　保持网页开启'):(complete?'已打完 '+done+' 局　·　用时 '+clock(s.elapsed):'保留已完赛场次，使用报名版本续赛')
+   $('#message').textContent=old?'原录像和战绩已保留。可用原配置重新参赛。':run?(run.pausing?'正在打完当前一局…':'第 '+(done+1)+' 局　·　'+(run.turn?'已推进 '+run.turn+' 回合':'准备开局')+'　·　保持网页开启'):(complete?'已打完 '+done+' 局　·　用时 '+clock(s.elapsed):'保留已完赛场次，使用报名版本续赛')
    $('#alert').textContent=s.error||''
    $('#csv').disabled=!done
-   btn.hidden=complete;btn.disabled=!!run?.pausing;btn.textContent=run?'暂停比赛':'继续比赛'
-   $('#detail').textContent=(trial?'本局不计联赛积分。环境种子 '+s.trial.seed+'。':(complete?'已按 C++ 重赛版结算。':'采用 C++ 重赛版，完赛后出榜。'))+(kind===12?'　采矿 / 进攻 / 守家 / 集结　'+s.config.tune.join(' / '):'')
+   btn.hidden=complete&&!old;btn.disabled=!!run?.pausing;btn.textContent=old?'重新参赛':run?'暂停比赛':'继续比赛'
+   $('#detail').textContent=(old?'旧版记录不参与本届排名。':boss?names[kind]+' 对阵 Astra，胜负从挑战方看。邀请赛不计入联赛积分。':trial?'本局不计联赛积分。环境种子 '+s.trial.seed+'。':(complete?'本届 1,872 局已全部结算。':'每所学校各打 24 局，完赛后出榜。'))+(kind===12?'　采矿 / 进攻 / 守家 / 集结　'+s.config.tune.join(' / '):'')
    if(last===done)return
    last=done;library()
-   if(!trial){
+   if(final){
+    $('#invite').innerHTML=`<aside class="invitation"><div><small>✦　收到一封来自未来的邀请函</small><h2>Astra 正在等你</h2><p>沿用这次的${kind===13?'程序':'战术'}，和它单独打 24 局。</p></div><div class="line"><button class="btn primary" id="accept">接受挑战</button><a class="btn glass" href="#astra">换支队伍</a></div></aside>`
+    $('#accept').onclick=async e=>{
+     const b=e.currentTarget;b.disabled=true
+     try{const next=await begin({config:s.config,boss:true,...d});if(!off)location.hash='stats/'+next}
+     catch(e){toast(e.message);b.disabled=false}
+    }
+   }
+   if(!single){
     const duels=choices.map(([i])=>{
      const rows=s.rows.filter(g=>rival(g)===i),w=rows.filter(g=>outcome(g)>0).length,l=rows.filter(g=>outcome(g)<0).length
      return `<button data-rival="${i}" class="spread duel">${team(i)}<span>${w} 胜 ${rows.length-w-l} 平 ${l} 负 ${icon('arrow')}</span></button>`

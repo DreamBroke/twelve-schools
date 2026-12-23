@@ -1,4 +1,4 @@
-import {schedule} from './engine.js'
+import {schedule,challenge} from './engine.js?v=3'
 export const db=new Promise((resolve,reject)=>{
  if(!globalThis.indexedDB)return reject(Error('浏览器禁止保存战绩'))
  const request=indexedDB.open('twelve-circuit-2013',1)
@@ -30,11 +30,11 @@ function write(s,film){
 }
 export let active=null
 const changed=()=>window.dispatchEvent(new Event('league-progress'))
-export async function begin({config,trial,previous,build,maps,dataBytes}){
+export async function begin({config,trial,boss=false,previous,build,maps,dataBytes}){
  if(active)throw Error('已有比赛在运行，请先到「战绩」里暂停')
- const s=previous||{id:crypto.randomUUID(),created:Date.now(),config,trial,build,rows:[],elapsed:0}
+ const s=previous||{id:crypto.randomUUID(),created:Date.now(),config,trial,boss,build,rows:[],elapsed:0}
  if(s.build!==build)throw Error('裁判版本已更新，请重新参赛。旧录像仍可观看。')
- const plan=s.trial?[s.trial]:schedule(s.config.kind)
+ const plan=s.trial?[s.trial]:s.boss?challenge(s.config.kind):schedule(s.config.kind)
  if(s.rows.length>=plan.length)return s.id
  const run=active={s,turn:0,pausing:false,started:Date.now()}
  let worker,timer
@@ -59,7 +59,7 @@ export async function begin({config,trial,previous,build,maps,dataBytes}){
  try{
   s.error=''
   await write(s)
-  worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('./worker.js?v=3',import.meta.url),{type:'module'})
   worker.onerror=e=>fail(e.message||'计算线程未能启动，刷新后重试。')
   worker.onmessage=async({data})=>{
    if(run.ending)return

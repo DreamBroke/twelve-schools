@@ -10,6 +10,13 @@ export function schedule(you){
  }
  return out
 }
+export function challenge(you){
+ if(!Number.isInteger(you)||you<0||you>13)throw Error('请选择挑战者')
+ return Array.from({length:24},(_,i)=>{
+  const map=i>>1
+  return {teams:i%2?[14,you]:[you,14],map,seed:7100+map}
+ })
+}
 export function fixtures(){
  const result=[]
  for(let a=0;a<11;a++)for(let b=a+1;b<12;b++)for(let map=0;map<12;map++)
@@ -19,6 +26,7 @@ export function fixtures(){
 export function standings(base,played=[]){
  const stats=Array.from({length:played.length?13:12},(_,i)=>({i,w:0,d:0,l:0,points:0}))
  function count(i,a,b){
+  if(i===14)throw Error('邀请赛不计入联赛')
   const r=stats[Math.min(12,i)]
   r[a>b?'w':a<b?'l':'d']++
   r.points+=a>b?1:a<b?0:0.5
@@ -36,6 +44,11 @@ export function standings(base,played=[]){
 }
 function record({rows,cols}){
  const units=new Map(),rock=new Map(),bases=new Map(),m=[],u=[],b=[]
+ function step(old,cell){
+  const d=cell-old.cell
+  old.item[4]+=d===0?'-':d===1||d===1-cols?'e':d===-1||d===cols-1?'w':d===cols||d===cols*(1-rows)?'s':'n'
+  old.cell=cell
+ }
  function push(s){
   let k=11
   const turn=s[0]
@@ -43,9 +56,7 @@ function record({rows,cols}){
    const cell=s[k++],side=s[k++],id=s[k++]
    const old=units.get(id)
    if(old){
-    const d=cell-old.cell
-    const move=d===0?'-':d===1||d===1-cols?'e':d===-1||d===cols-1?'w':d===cols||d===cols*(1-rows)?'s':'n'
-    old.cell=cell;old.item[4]+=move;old.item[2]=turn+1
+    step(old,cell);old.item[2]=turn+1
    }else{
     const item=[cell,turn,turn+1,side,'']
     units.set(id,{cell,item});u.push(item)
@@ -62,6 +73,11 @@ function record({rows,cols}){
     const item=[cell,turn,turn+1]
     rock.set(cell,item);m.push(item)
    }else rock.get(cell)[2]=turn+1
+  }
+  const losses=s[k++]
+  for(let j=0;j<losses;j++){
+   const id=s[k++],cell=s[k++],old=units.get(id)
+   if(old){step(old,cell);units.delete(id)}
   }
  }
  return {push,finish:s=>({u,m,b,t:s[0],s:[s[1],s[2]],why:s[10]})}

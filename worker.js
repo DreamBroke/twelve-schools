@@ -1,9 +1,9 @@
-import {engine} from './engine.js'
+import {engine} from './engine.js?v=3'
 let play,config,maps,js,bytes
 async function init(data){
  config=data.config
  maps=data.maps
- const wasm=await fetch('./league.wasm',{cache:'no-cache'})
+ const wasm=await fetch('./league.wasm?v='+data.build,{cache:'no-cache'})
  if(!wasm.ok)throw Error('本地引擎加载失败，刷新后重试')
  const binary=await wasm.arrayBuffer()
  const payload=new Uint8Array(binary.byteLength+data.dataBytes.byteLength)

@@ -1,5 +1,5 @@
 import {createField} from './field.js?v=2'
-import {decode,boardFor} from './engine.js'
+import {decode,boardFor} from './engine.js?v=3'
 
 const paths={
   back:'M20 12H4M11 5l-7 7 7 7',full:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
