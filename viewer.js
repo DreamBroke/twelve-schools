@@ -1,4 +1,4 @@
-import {createField} from './field.js'
+import {createField} from './field.js?v=2'
 import {decode,boardFor} from './engine.js'
 
 const paths={
@@ -62,7 +62,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
     '<div class="vFinalTools">'+btn('replay','重新播放','重看')+'<button type="button" data-v="return">返回赛场</button></div></div>'+
     '<div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">'+svg('close')+'</button>'+
     '<strong>怎么看这场比赛</strong><p>圆环标出基地，金色是矿点。保住一座基地得 1 分，拆掉敌方一座基地得 2 分。击毁机甲不直接得分。</p>'+
-    '<p>点机甲跟拍，拖动画面平移，双指或滚轮缩放，双击复位。单方视野下隐藏比分和对手兵力，切回全图可查看结果。</p>'+
+    '<p>点机甲跟拍，拖动画面平移，右键拖动旋转，双指或滚轮缩放，双击复位。单方视野下隐藏比分和对手兵力，切回全图可查看结果。</p>'+
     '<p>空格暂停或播放，方向键逐帧，时间轴标出关键回合。</p></div></div>'+
     '<div class="vBottom"><div class="vTimeline"><span class="vCounter"><strong>0</strong> / '+T+' 回合</span><div class="vTrack">'+
     '<input type="range" aria-label="回合进度" min="0" step="1" max="'+T+'" value="0"><div class="vTicks"></div></div></div>'+
@@ -80,7 +80,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
   ticks.innerHTML=events.map(e=>'<i style="left:'+100*e.at/Math.max(1,T)+'%"></i>').join('')
   let t=limit(Number(turn)||0),view=-1,playing=t<T,disposed=false,raf=0,prev=0
   let lastTurn=-1,lastCam=-2,hideEnd=false
-  const field=createField(canvas,board,draw)
+  const field=createField(canvas,board,draw,film)
   function icon(el,name,label){
     el.innerHTML=svg(name);el.title=label;el.setAttribute('aria-label',label)
   }

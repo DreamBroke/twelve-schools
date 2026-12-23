@@ -1,7 +1,7 @@
 import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices} from './ui.js'
 import {decode,fixtures,standings,engine} from './engine.js'
 import {active,getSession,getFilm} from './store.js'
-import {studio,scorecard} from './enter.js'
+import {studio,scorecard} from './enter.js?v=2'
 
 const items=[['home','首页'],['watch','观赛厅'],['coach','当教练'],['code','写程序'],['stats','战绩']]
 const nav=$('nav'),games=fixtures()
@@ -83,7 +83,7 @@ function rules(kit){
   return l.startsWith('## ')?'<h2>'+text+'</h2>':l.startsWith('### ')?'<h3>'+text+'</h3>':l.startsWith('# ')?'':'<p>'+text+'</p>'
  }).join('')
  root.innerHTML=title('赛题规则','机甲攻防 · 根据第四集场景和裁判整理，建模设问为补写。','<a class="btn" href="#code">'+icon('code')+'打开编辑器</a>')+
- `<div class="rulegrid"><aside class="panel help"><h3>写程序参赛</h3><p>用 JavaScript 实现 decide(s)。只读己方视野，每局重置，单回合限 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面和 AI 指令</button><a class="btn light" href="./problem.txt" download="机甲攻防.txt">下载完整纯文本</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
+ `<div class="rulegrid"><aside class="panel help"><h3>写程序参赛</h3><p>让 AI 把全部策略写进一个 decide.js 文件。只读己方视野，每局重置，单回合限 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面和 AI 指令</button><a class="btn light" href="./problem.txt?v=2" download="机甲攻防.txt">下载完整纯文本</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
  <article class="panel prose"><h2>先读懂比分</h2><p>保有一座基地得 1 分，拆掉敌军一座基地得 2 分。开局各有一座基地时，若你攻破对方并守住己方，比分就是 3 比 0。击毁机甲不直接得分。</p><p>原赛季保留原始比赛。训练与个人联赛使用 C++ 网页重制版，采用独立的布矿随机序列与确定性搜索预算。网页 JavaScript 程序报错或超时将暂停，出错场次不计分。</p>${markup(kit.task)}<h2 id="api">网页 JavaScript 接口</h2>${markup(kit.guide)}<h3>最小程序</h3><pre>function decide(s) {
   return []  // 全员停留
 }</pre></article></div>`
@@ -98,7 +98,7 @@ function speed(){
  '<article class="panel prose"><h2>本次打开</h2><p>'+
  (doc?'网页首字节　<strong>'+seconds(doc.responseStart)+'</strong><br>':'')+
  (homeTime?'首页可操作　<strong>'+seconds(homeTime)+'</strong>（不含等待图片显示的时间）':'从首页进入这里，可以看到首页可操作时间。')+
- '</p><a href="#home">返回首页 ↗</a><h2>测试比赛资源</h2><p>依次下载三份本站文件，跳过浏览器缓存，合计最多约 1.75 MB。每次最多等 20 秒，连接可以复用。下载耗时包含等待首字节的时间。</p><button class="btn" id="probe">开始测速</button><div id="samples" aria-live="polite"></div></article>'
+ '</p><a href="#home">返回首页 ↗</a><h2>测试比赛资源</h2><p>依次下载三份本站文件，跳过浏览器缓存，合计约 2 MB。每次最多等 20 秒，连接可以复用。下载耗时包含等待首字节的时间。</p><button class="btn" id="probe">开始测速</button><div id="samples" aria-live="polite"></div></article>'
  const btn=$('#probe'),out=$('#samples')
  let ctrl,closed=false
  btn.onclick=async()=>{
@@ -148,7 +148,7 @@ async function render(){
   const d=await league()
   if(n!==revision)return
   if(view){
-   const [{viewer},data]=await Promise.all([import('./viewer.js'),(async()=>{
+   const [{viewer},data]=await Promise.all([import('./viewer.js?v=2'),(async()=>{
     if(k==='local'){
      const s=await getSession(args[0]),idx=Number(args[1]),g=s?.rows[idx],film=await getFilm(args[0]+'-'+idx)
      if(!g||!film)throw Error('此浏览器没有这场比赛的录像')
@@ -175,11 +175,11 @@ async function render(){
    const turn=k==='film'?Math.max(0,Math.min(data.film.t,Number(args[1])|0)):0
    clean=viewer({root,...data,back,turn,team:id=>team(id)})
   }else if(route==='coach'||route==='code'){
-   const kit=route==='code'?await load('kit.json'):null
+   const kit=route==='code'?await load('kit.json?v=2'):null
    if(n===revision)clean=studio(d,kit)
   }else if(route==='stats')clean=scorecard(d,args[0])
   else if(route==='watch')watch(d,args)
-  else if(route==='rules'){const kit=await load('kit.json');if(n===revision)rules(kit)}
+  else if(route==='rules'){const kit=await load('kit.json?v=2');if(n===revision)rules(kit)}
   else {home(d);if(n===1)homeTime=performance.now()}
  }catch(e){
   if(n===revision){

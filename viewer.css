@@ -42,7 +42,7 @@
 .viewerPage .vScore span{color:#667d97;font-size:23px}
 .viewerPage .vScore b:first-child,.viewerPage .vFinal b:first-child{color:#75bdff}
 .viewerPage .vScore b:last-child,.viewerPage .vFinal b:last-child{color:#ff8898}
-.viewerPage .vStage{flex:1 1 auto;position:relative;min-height:0;background:#dcf0f2;overflow:hidden}
+.viewerPage .vStage{flex:1 1 auto;position:relative;min-height:0;background:#07121f;overflow:hidden}
 .viewerPage .vStage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 .viewerPage .vStage canvas:active{cursor:grabbing}
 .viewerPage .vZoom{position:absolute;right:max(18px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px}

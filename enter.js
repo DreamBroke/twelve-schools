@@ -1,6 +1,7 @@
 import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,choices,terrain,table,mapName,download} from './ui.js'
 import {active,begin,pause,sessions,getSession} from './store.js'
 import {standings} from './engine.js'
+import {LIMIT,drafts,fileName,sourceText,validate} from './program.js'
 const presets=[
  ['均衡发展',[65,65,58,50]],['抢矿爆兵',[98,42,40,17]],['抱团强攻',[45,96,22,88]],['稳守反击',[79,50,97,63]]
 ]
@@ -12,7 +13,7 @@ const sliders=[
 ]
 const key='univ13-'
 const get=(k,defaultVal)=>{try{return JSON.parse(localStorage.getItem(key+k))??defaultVal}catch{return defaultVal}}
-const put=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v))}catch{toast('浏览器没有保存草稿，请另存。')}}
+const put=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v));return true}catch{toast('浏览器没有保存草稿，请另存。')}}
 const guide='<a class="more" href="#rules">'+icon('book')+'赛题与接口</a>'
 const clock=t=>t<60000?(t/1000).toFixed(1)+' 秒':Math.floor(t/60000)+' 分 '+Math.floor((t%60000)/1000)+' 秒'
 const date=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
@@ -20,7 +21,7 @@ const describe=c=>c.kind===13?'程序 · '+c.label:'教练 · '+c.label
 export function studio(d,kit){
  const isCode=!!kit
  const kind=isCode?13:12
- let tune=get('tune',presets[0][1]),temp=get('template',2)
+ let tune=get('tune',presets[0][1])
  const settings=`<section class="panel setup">
  <h2>先试一局</h2>
  <label>选择校队<select id="rival">${options(choices,1)}</select></label>
@@ -36,38 +37,98 @@ export function studio(d,kit){
  const coach=`<section class="panel config"><div class="spread"><h2>战术板</h2><button class="more" id="reset">恢复默认</button></div>
  <div class="pills">${presets.map(([name],i)=>`<button data-preset="${i}">${name}</button>`).join('')}</div>
  ${sliders.map(([h,p,l,r],i)=>`<div class="slider"><div class="spread"><label for="s${i}">${h}</label><output id="out${i}"></output></div><p>${p}</p><input id="s${i}" type="range" min="0" max="100"><div class="spread"><small>${l}</small><small>${r}</small></div></div>`).join('')}</section>`
- const editor=kit?`<section class="editor"><div class="source"><div class="spread editbar"><select id="template" aria-label="选择模板">${options(kit.templates.map((s,i)=>[i,s.title]),temp)}</select><div class="line"><button id="import">导入</button><button id="save">另存</button><button id="reset">还原</button></div></div>
- <p id="tip"></p>
- <textarea spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JavaScript 策略代码" id="code" wrap="off" maxlength="65536"></textarea>
- <div class="spread editfoot"><span>JavaScript　·　500 ms / 回合</span><span id="length"></span></div></div>
- <input type="file" id="file" accept=".js,.txt" hidden>
- <div class="spread copybar"><button class="more" id="prompt">${icon('copy')}复制完整题面与 AI 指令</button><a href="./problem.txt" download class="more">下载题面</a></div></section>`:''
- root.innerHTML=title(isCode?'写程序参赛':'当教练',isCode?'实现 decide(s)，替你的战队下达每一回合的指令。源码只在本机 QuickJS 中运行。':'选一套战术或调节四项偏好。你负责赛前部署，比赛开始后由机甲自主行动。',guide)+
+ const editor=kit?`<section class="editor">
+ <div class="spread copybar"><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><a href="./problem.txt?v=2" download class="more">下载题面</a></div>
+ <div class="source" id="source">
+ <div class="editbar"><span class="filename"><b>JS</b><span id="filename"></span></span><button id="import">上传文件</button><button id="save">另存</button><button id="wide" aria-pressed="false">展开</button></div>
+ <div class="padCode"><div class="gutter" aria-hidden="true"><pre id="lines"></pre></div>
+ <textarea spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="JavaScript 策略代码" id="code" wrap="off"></textarea>
+ <div id="emptyCode"><button id="pick"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5"/></svg><strong>上传一个 .js 文件</strong></button><span>也可以拖入文件，或直接粘贴完整源码</span><button id="sample">试用示例程序</button></div></div>
+ <div class="spread editfoot"><span id="draftStatus" role="status"></span><span id="length"></span></div>
+ </div>
+ <input type="file" id="file" accept=".js,.txt,text/javascript,application/javascript,text/plain" hidden>
+ <div id="legacy" hidden></div></section>`:''
+ root.innerHTML=title(isCode?'写程序参赛':'当教练',isCode?'把题面发给 AI，让它生成一个 decide.js 文件。上传这一个文件，就能参加全部 288 局。':'选一套战术或调节四项偏好。你负责赛前部署，比赛开始后由机甲自主行动。',guide)+
  `<div class="columns studio"><div>${isCode?editor:coach}${entry}</div>${settings}</div>`
  if(isCode){
-  const code=$('#code')
-  function info(){$('#length').textContent=code.value.length+' / 65536'}
-  function show(){
-   code.value=get('code'+temp,kit.templates[temp].code)
-   $('#tip').textContent=kit.templates[temp].desc;info()
+  const code=$('#code'),source=$('#source'),picker=$('#file'),length=$('#length'),draft=$('#draftStatus'),lines=$('#lines')
+  const {file,old}=drafts(get,kit.templates)
+  let name=file.name,nlines=0,ticket=0
+  const showError=msg=>{const alert=$('#alert');alert.textContent=msg;toast(msg)}
+  function update(save=true){
+   const text=code.value,count=text.split('\n').length
+   if(count!==nlines){
+    nlines=count
+    lines.textContent=Array.from({length:Math.min(count,LIMIT+1)},(_,i)=>i+1).join('\n')
+   }
+   $('#filename').textContent=name
+   $('#filename').title=name
+   $('#emptyCode').hidden=!!text
+   $('#save').disabled=!text
+   $('#import').textContent=text?'更换文件':'上传文件'
+   length.textContent=count+' 行　'+text.length.toLocaleString('en-US')+' / 65,536'
+   const over=text.length>LIMIT
+   $('#alert').textContent=over?'程序超过 65,536 个字符，请精简后再参赛。':''
+   draft.textContent=over?'长度超限':!text?'JavaScript · 仅在本机运行':save?'已在本机保存':'本机草稿'
+   if(save&&!put('program-v1',{name,code:text}))draft.textContent='保存失败，请另存'
+   lines.style.transform='translateY(-'+code.scrollTop+'px)'
   }
-  $('#template').onchange=e=>{temp=+e.target.value;put('template',temp);show()}
-  code.oninput=()=>{put('code'+temp,code.value);info()}
-  code.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end');code.oninput()}}
-  $('#save').onclick=()=>download('decide.js',code.value)
-  $('#import').onclick=()=>$('#file').click()
-  $('#file').onchange=async e=>{
-   const file=e.target.files[0]
-   if(!file)return
-   e.target.value=''
-   if(file.size>262144)return toast('源码文件太大')
-   const text=await file.text()
-   if(text.length>65536)return toast('源码上限为 65,536 个字符')
-   if(code.isConnected&&confirm('用文件替换当前模板的草稿？')){code.value=text;code.oninput()}
+  function replace(text,filename){
+   if(!code.isConnected||!text.trim())return
+   if(code.value.trim()&&code.value!==text&&!confirm('用新程序替换当前编辑器里的代码？已报名的比赛不受影响。'))return
+   code.value=text;name=fileName(filename);code.scrollTop=code.scrollLeft=0
+   code.setSelectionRange(0,0);update()
   }
-  $('#reset').onclick=()=>{if(confirm('还原模板将覆盖当前草稿，继续吗？')){code.value=kit.templates[temp].code;code.oninput()}}
-  $('#prompt').onclick=async()=>{try{await navigator.clipboard.writeText(kit.prompt);toast('题面、规则和编程接口已复制')}catch{toast('请点击旁边的下载题面。')}}
-  show()
+  code.value=file.code;update(false)
+  code.oninput=()=>update()
+  code.onscroll=()=>{lines.style.transform='translateY(-'+code.scrollTop+'px)'}
+  code.onfocus=()=>source.classList.add('typing')
+  code.onblur=()=>source.classList.remove('typing')
+  code.onpaste=e=>{
+   const raw=e.clipboardData?.getData('text/plain')
+   if(!raw)return
+   if(code.selectionStart===0&&code.selectionEnd===code.value.length&&sourceText(raw)!==raw.replace(/\r\n?/g,'\n')){
+    e.preventDefault();code.setRangeText(sourceText(raw),0,code.value.length,'end');update()
+   }
+  }
+  code.onkeydown=e=>{
+   if(e.key==='Tab'&&!e.shiftKey&&code.value){e.preventDefault();code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end');update()}
+   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#save').click()}
+  }
+  $('#save').onclick=()=>download(name,code.value)
+  $('#import').onclick=$('#pick').onclick=()=>picker.click()
+  $('#sample').onclick=()=>replace(kit.templates[2].code.replace('第三课：',''),'结队攻城.js')
+  const wide=$('#wide')
+  wide.onclick=()=>{
+   const full=source.classList.toggle('expanded')
+   wide.setAttribute('aria-pressed',String(full));wide.textContent=full?'收起':'展开'
+   if(full&&code.value)code.focus()
+  }
+  source.onkeydown=e=>{if(e.key==='Escape'&&source.classList.contains('expanded'))wide.click()}
+  async function read(files){
+   const current=++ticket
+   if(!files.length)return
+   if(files.length!==1)return showError('只需要一个文件。请把整份策略放进同一个 .js 文件。')
+   const f=files[0]
+   if(!/\.(js|txt)$/i.test(f.name))return showError('请选择 JavaScript 文件（.js 或 .txt）。')
+   if(f.size>262144)return showError('文件过大，源码不能超过 65,536 个字符。')
+   try{
+    const text=sourceText(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()))
+    if(current!==ticket||!code.isConnected)return
+    if(!text.trim()||text.length>LIMIT||text.includes('\u0000'))return showError(validate(text))
+    replace(text,f.name)
+   }catch{if(code.isConnected&&current===ticket)showError('读取失败，请检查文件是否为 UTF-8 文本。')}
+  }
+  picker.onchange=()=>{const files=Array.from(picker.files);picker.value='';read(files)}
+  source.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();source.classList.add('dragging')}}
+  source.ondragleave=e=>{if(!source.contains(e.relatedTarget))source.classList.remove('dragging')}
+  source.ondrop=e=>{source.classList.remove('dragging');if(e.dataTransfer.files.length){e.preventDefault();read(Array.from(e.dataTransfer.files))}}
+  if(old.length){
+   const legacy=$('#legacy');legacy.hidden=false
+   legacy.innerHTML='<details><summary>找回旧版草稿</summary>'+old.map((s,i)=>'<button class="more" data-old="'+i+'">下载「'+html(s.title)+'」草稿</button>').join('')+'</details>'
+   legacy.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>download(fileName(old[i].title),old[i].code))
+  }
+  $('#prompt').onclick=async()=>{try{await navigator.clipboard.writeText(kit.prompt);toast('已复制，请发给 AI 生成一份 decide.js 文件')}catch{toast('复制失败，请下载题面发给 AI。')}}
  }else{
   function update(){
    for(let i=0;i<4;i++){
@@ -94,9 +155,9 @@ export function studio(d,kit){
  const one=$('#trial'),all=$('#join'),err=$('#alert')
  async function run(trial){
   err.textContent=''
-  const config=isCode?{kind,code:$('#code').value,label:$('#code').value===kit.templates[temp].code?kit.templates[temp].title:'自编策略'}:
+  const config=isCode?{kind,code:$('#code').value,label:kit.templates.find(t=>t.code===$('#code').value||t.code.replace('第三课：','')===$('#code').value)?.title||'自编策略'}:
     {kind,tune:[...tune],label:presets.find(x=>String(x[1])===String(tune))?.[0]||'自定义'}
-  if(isCode&&(!config.code.trim()||config.code.length>65536)){err.textContent='请填写 1 至 65,536 个字符的代码。';return}
+  if(isCode){const error=validate(config.code);if(error){err.textContent=error;toast(error);$('#code').focus();return}}
   const seed=$('#seed').valueAsNumber
   if(trial&&(!Number.isInteger(seed)||seed<0||seed>2147483647)){err.textContent='请选择 0 至 2147483647 之间的整数种子。';return}
   const teams=[kind,+$('#rival').value]

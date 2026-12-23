@@ -53,8 +53,15 @@
  .pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pills button{padding:8px 2px}
  .slider{padding:11px 0 7px}.slider p{font-size:13px}.slider input{height:34px;margin:0}.slider input::-webkit-slider-thumb{width:24px;height:24px}
  .slider label{font-size:16px}.join{gap:12px}.join .btn,.band .btn{width:100%}
- .studio .setup{display:block}.editbar{padding:12px;gap:6px}.editbar select{padding:0 6px;font-size:14px;max-width:49%}.editbar button{font-size:13px}
- #code{font-size:16px;height:335px;padding:12px}#tip,.editfoot{font-size:12px;padding:10px 12px;gap:4px}
+ .studio .setup{display:block}.copybar .btn{padding-inline:12px;min-height:42px;font-size:14px}
+ .editbar{padding:6px 12px;gap:11px}.editbar button{font-size:13px;min-height:38px}
+ .filename{font-size:12px;gap:6px}
+ .padCode{--size:16px;--inset:10px}
+ .gutter{width:38px}.gutter pre{padding-inline:3px}
+ #code{height:265px;padding-inline:8px}
+ #emptyCode{inset:13px 13px 13px 50px;font-size:13px}
+ #pick{font-size:17px;gap:10px}
+ .editfoot{font-size:12px;padding:10px 12px;gap:4px}
  .note{font-size:12px}.more{font-size:13px}.halves{gap:8px}
  .prose p{font-size:14px}.help .btn{display:flex;width:100%;margin:9px 0}
  .archive select{width:100%;font-size:13px}
