@@ -194,3 +194,29 @@ body:has(.source.expanded){overflow:hidden}
 .signal .btn,.invitation .btn{padding:0 6px;flex:1;min-height:44px;font-size:14px}
 .faceoff select,.faceoff .btn{width:100%}
 }
+
+/* Invitation formats live alongside the code or tactical settings. */
+.tourTotal{color:#c0d8fa;font-size:14px}
+.enlist{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:25px 30px;margin:22px 0 16px;border-color:#c4d5f4;background:linear-gradient(110deg,#f8fbff,#e6edff)}
+.enlist>div:first-child{flex:1 1 315px}
+.enlist h2,.faceoff h2{font-size:21px}
+.enlist p{color:#415878;margin-top:6px;font-size:14px;max-width:550px}
+.enlist+.faceoff{margin-top:16px}
+.inlineLink{color:var(--blue);font-weight:600;text-decoration:underline;text-decoration-color:#aabfe0;text-underline-offset:3px}
+.formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:7px}
+.formats button{color:#d4e4ff;line-height:1.5;min-height:65px;border:1px solid #ffffff3d;border-radius:9px;font-size:14px}
+.formats button:hover{background:#97c9ff24;color:white}
+.formats button[aria-pressed=true]{border-color:var(--mint);background:#52e9cb20;color:#7fffe3;font-weight:700}
+.formats small{display:block;font-size:12px;color:inherit;font-weight:400}
+.results .library .halves select{min-width:0}
+@media(max-width:700px){
+ .signal .tourTotal{display:none}
+ .signal h2{font-size:clamp(15px,4.8vw,18px)}
+ .enlist{margin-top:15px;padding:19px;gap:14px;border-radius:14px}
+ .enlist h2,.faceoff h2{font-size:18px}
+ .enlist .line{gap:8px;width:100%}
+ .enlist .btn{font-size:14px;min-height:45px;flex:1 1 auto;padding:0 10px}
+ .signal #tour{font-size:15px}
+ .formats{gap:4px}.formats button{font-size:clamp(11px,3.25vw,14px);min-height:58px;white-space:nowrap}
+ .formats small{font-size:11px}
+}

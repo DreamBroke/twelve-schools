@@ -17,6 +17,15 @@ export function challenge(you){
   return {teams:i%2?[14,you]:[you,14],map,seed:7100+map}
  })
 }
+// One round visits every opponent on both sides. The first pairing of
+// each round is Astra, so a player can study those replays during the run.
+export function invitationalPlan(kind){
+ if(kind===14)return schedule(14)
+ if(kind!==12&&kind!==13)throw Error('请选择参赛程序或教练战术')
+ const schools=schedule(kind),star=challenge(kind),rounds=[]
+ for(let i=0;i<12;i++)rounds.push(...star.slice(i*2,i*2+2),...schools.slice(i*24,i*24+24))
+ return rounds
+}
 export function fixtures(){
  const result=[]
  for(let a=0;a<11;a++)for(let b=a+1;b<12;b++)for(let map=0;map<12;map++)
@@ -24,10 +33,27 @@ export function fixtures(){
  return result
 }
 export function standings(base,played=[]){
- const stats=Array.from({length:played.length?13:12},(_,i)=>({i,w:0,d:0,l:0,points:0}))
+ return scoreTable(base,played,null)
+}
+export function invitationalTable(base,astra,played=[]){
+ if(!Array.isArray(astra)||astra.length!==288)throw Error('Astra 对阵十二校的成绩不完整')
+ if(played.length){
+  const kind=played[0].teams.find(i=>i===12||i===13)
+  const plan=invitationalPlan(kind)
+  if(played.length!==plan.length||played.some((g,i)=>g.map!==plan[i].map||g.seed!==plan[i].seed||
+    g.teams[0]!==plan[i].teams[0]||g.teams[1]!==plan[i].teams[1]))throw Error('挑战赛场次缺失或重复')
+ }
+ return scoreTable(base,played,astra)
+}
+function scoreTable(base,played,astra){
+ const row=i=>({i,w:0,d:0,l:0,points:0})
+ const stats=Array.from({length:played.length?13:12},(_,i)=>row(i))
+ const star=astra?row(14):null
+ if(star)stats.push(star)
  function count(i,a,b){
-  if(i===14)throw Error('邀请赛不计入联赛')
-  const r=stats[Math.min(12,i)]
+  if(i===14&&!star)throw Error('邀请赛不计入联赛')
+  if(!Number.isInteger(a)||a<0)throw Error('存在无效比分')
+  const r=i===14?star:stats[i===13?12:i]
   r[a>b?'w':a<b?'l':'d']++
   r.points+=a>b?1:a<b?0:0.5
  }
@@ -36,6 +62,13 @@ export function standings(base,played=[]){
  for(const [index,s] of base.entries()){
   const [x,y]=matches[index].teams
   count(x,s[0],s[1]);count(y,s[1],s[0])
+ }
+ if(astra){
+  const tour=schedule(14)
+  for(const [j,s] of astra.entries()){
+   const [x,y]=tour[j].teams
+   count(x,s[0],s[1]);count(y,s[1],s[0])
+  }
  }
  for(const {teams:[i,j],score:[a,b]} of played){count(i,a,b);count(j,b,a)}
  stats.sort((a,b)=>b.points-a.points)
