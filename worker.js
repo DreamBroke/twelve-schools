@@ -14,7 +14,8 @@ async function init(data){
  play=engine(await WebAssembly.compile(binary))
  if(config.kind===13){
   js=await import('./guest.js')
-  const r=await fetch('./player.wasm')
+  // Pin the interpreter independently of the simulated league's engine and maps.
+  const r=await fetch('./player.wasm',{integrity:'sha384-uARTYSAcK1aeDq4J5xPesAk6+FvQUbqNe4pHDprqwAv/Kd2EnnY4LNSg4iDhZwF8'})
   if(!r.ok)throw Error('选手运行环境加载失败')
   bytes=await r.arrayBuffer()
  }

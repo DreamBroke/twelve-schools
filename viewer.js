@@ -23,7 +23,15 @@ const codes={'rank stabilized':1,'lone survivor':2,'extermination':3,'ants not r
 
 // Highlights are calculated from recorded loss times. Camera targets are
 // selected at the lead-in turn so the camera never starts on an empty tile.
-function markers(film,frames){
+export function captures(film,frames){
+  // A lone-survivor settlement also removes bases. Only a live intruder
+  // actually standing on the cell qualifies for the capture camera.
+  return film.b.filter(b=>b[2]<=film.t).sort((a,b)=>a[2]-b[2]).flatMap(([cell,side,at])=>{
+    const id=frames[at].units.find(([p,k])=>cell===p&&k!==side)?.[2]
+    return id==null?[]:[{at,t:Math.max(0,at-13),label:'破城',id}]
+  })
+}
+function markers(film,frames,raids){
   const groups=new Map(),events=[]
   film.u.forEach(([,s,e],id)=>{
     if(e>film.t)return
@@ -35,17 +43,12 @@ function markers(film,frames){
     const [at,ids]=losses[0],t=Math.max(0,at-13)
     events.push({at,t,label:'交锋',id:ids.find(i=>film.u[i][1]<=t)})
   }
-  const falls=film.b.filter(b=>b[2]<=film.t).sort((a,b)=>a[2]-b[2])
-  if(falls.length){
-    const [cell,side,at]=falls[0],t=Math.max(0,at-13)
-    const id=frames[at].units.find(([p,k])=>cell===p&&k!==side)?.[2]
-    events.push({at,t,label:'破城',id})
-  }
+  if(raids.length)events.push(raids[0])
   return events.sort((a,b)=>a.at-b.at)
 }
 
 export function viewer({root,film,map,teams,title,back,turn=0,team}){
-  const frames=decode(film,map),board=boardFor(map),T=film.t,events=markers(film,frames)
+  const frames=decode(film,map),board=boardFor(map),T=film.t,raids=captures(film,frames),events=markers(film,frames,raids)
   const $=s=>root.querySelector(s)
   const limit=t=>Math.max(0,Math.min(T,t))
   const [a,b]=film.s
@@ -182,7 +185,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
   document.addEventListener('fullscreenchange',fullscreen)
   document.addEventListener('visibilitychange',visibility)
   camera(-1);fullscreen()
-  const highlight=events.find(e=>e.id!=null&&e.label==='破城'&&t>0&&e.at>t&&e.at-t<=24)
+  const highlight=raids.find(e=>t>0&&e.at>t&&e.at-t<=24&&film.u[e.id][1]<=t)
   if(highlight){
     speed.value='0.5'
     field.follow(highlight.id)

@@ -1,7 +1,7 @@
-import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices} from './ui.js?v=6'
+import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validResult,validGame,validReplay} from './ui.js?v=8'
 import {fixtures,standings} from './engine.js?v=5'
-import {active,begin,getSession,getFilm} from './store.js?v=5'
-import {studio,scorecard} from './enter.js?v=6'
+import {active,begin,getSession,getFilm} from './store.js?v=8'
+import {studio,scorecard} from './enter.js?v=8'
 
 const items=[['home','首页'],['watch','观赛厅'],['coach','当教练'],['code','写程序'],['stats','战绩']]
 const nav=$('nav'),games=fixtures()
@@ -19,18 +19,23 @@ async function fileJSON(path,digest){
  if(sum!==digest)throw Error('比赛版本正在更新，请稍后刷新重试')
  return JSON.parse(new TextDecoder().decode(bytes))
 }
+function validScores(rows,count){
+ return Array.isArray(rows)&&rows.length===count&&rows.every(r=>Array.isArray(r)&&r.length===3&&validResult([r[0],r[1]],r[2]))
+}
 let astraData
 function loadAstra(build){
  if(!astraData)astraData=load('astra.json?v='+build).then(data=>{
-  if(data.build!==build||!Array.isArray(data.stats)||data.stats.length!==288||data.stats.some(s=>!Array.isArray(s)||s.length!==3||s.some(n=>!Number.isInteger(n)||n<0)))throw Error('邀请赛数据正在更新，请稍后刷新重试')
+  if(data.build!==build||!validScores(data.stats,288))throw Error('邀请赛数据正在更新，请稍后刷新重试')
   return data.stats
  }).catch(e=>{astraData=null;throw e})
  return astraData
 }
 async function league(){
- if(!cache)cache=Promise.all([load('maps.json?v=3',true),load('cup.json?v=4')]).then(async([dataBytes,meta])=>({
-  dataBytes,maps:JSON.parse(new TextDecoder().decode(dataBytes)),cup:await fileJSON('season.json',meta.season),build:meta.build,digests:meta.digests,loadAstra:()=>loadAstra(meta.build)
- })).catch(e=>{cache=null;throw e})
+ if(!cache)cache=Promise.all([load('maps.json?v=3',true),load('cup.json?v=5')]).then(async([dataBytes,meta])=>{
+  const cup=await fileJSON('season.json',meta.season)
+  if(!validScores(cup,games.length))throw Error('校际赛程数据不完整')
+  return {dataBytes,maps:JSON.parse(new TextDecoder().decode(dataBytes)),cup,build:meta.build,digests:meta.digests,loadAstra:()=>loadAstra(meta.build)}
+ }).catch(e=>{cache=null;throw e})
  return cache
 }
 const more=(url,label)=>`<a class="more" href="#${url}">${label} ${icon('arrow')}</a>`
@@ -38,8 +43,8 @@ function home(d){
  const board=standings(d.cup),top=board.slice(0,5),rank=board.find(t=>t.i===0).rank
  const highlights=[
   [186,520,'12 台机甲，能赢 19 台吗？','第 531 回合，陈默兵力落后，双方仍是 3 比 3'],
-  [8,565,'北华最后一座基地守得住吗？','陈默和梦之队交手 24 局，只有这一局打平'],
-  [1,65,'77 回合，直取北华基地','上一局打了 170 回合，换边后陈默再次取胜']
+  [22,84,'一台机甲，连拆三座基地','陈默先丢一座基地，49 号从第 88 回合开始反击'],
+  [23,61,'换边后，北华怎么打？','还是这张图。北华的 24 号离第一座基地只差 11 回合']
  ]
  root.innerHTML=`<section class="hero"><div class="bound heroBody">
  <div class="eyebrow"><i></i><button id="year">2013</button> /　高校机甲邀请赛</div>
@@ -164,7 +169,7 @@ function speed(){
 }
 function about(){
  root.innerHTML=title('关于联赛','2013 是剧情年份。学校与角色均为虚构。')+
- `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。北华的局部博弈策略为独立实现，陈默以固定算量搜索对手的应招。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>参加常规联赛时，你与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
+ `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。陈默把可能交火的机甲分成小组，逐组推演攻守。北华还会比较全队的采矿路线，给不同的机甲分派任务。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>参加常规联赛时，你与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
 }
 let clean,revision=0,seen=false
 async function render(){
@@ -187,10 +192,12 @@ async function render(){
   const d=await league()
   if(n!==revision)return
   if(view){
-   const [{viewer},data]=await Promise.all([import('./viewer.js?v=3'),(async()=>{
+   const [{viewer},data]=await Promise.all([import('./viewer.js?v=4'),(async()=>{
     if(k==='local'){
-     const s=await getSession(args[0]),idx=Number(args[1]),g=s?.rows[idx],film=await getFilm(args[0]+'-'+idx)
-     if(!g||!film)throw Error('此浏览器没有这场比赛的录像')
+     const idx=Number(args[1])
+     if(!isSessionId(args[0])||!Number.isSafeInteger(idx)||idx<0||idx>=312)throw Error('场次不存在')
+     const s=await getSession(args[0]),g=s?.rows[idx],film=await getFilm(args[0]+'-'+idx)
+     if(!validGame(g)||!film)throw Error('此浏览器没有这场比赛的录像')
      return {film,teams:g.teams,map:d.maps[g.map],title:(s.tour?(s.config.kind===14?'Astra 挑战十二校':'13 队挑战'):s.boss?'Astra 邀请赛':s.trial?'训练赛':'个人联赛')+' · '+mapName(g.map)}
     }
     const index=Number(args[0]),g=games[index]
@@ -204,6 +211,7 @@ async function render(){
     return {teams,map,film,title:'十二校联赛 · '+mapName(g.map)}
    })()])
    if(n!==revision)return
+   if(!validReplay(data.film))throw Error('录像格式不正确')
    root.innerHTML=''
    const turn=k==='film'?Math.max(0,Math.min(data.film.t,Number(args[1])|0)):0
    clean=viewer({root,...data,back,turn,team:id=>team(id)})

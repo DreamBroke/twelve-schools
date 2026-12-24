@@ -28,12 +28,9 @@ function write(s,film){
   tx.onabort=tx.onerror=()=>reject(Error('本机空间不足或存储不可用。已完成的比赛不受影响。'))
  }))
 }
-// This upgrade changed only Astra. The 1,584 school fixtures were replayed
-// byte-for-byte. Resume non-exhibition runs only across this verified pair.
-const beforeAstra='81b3620c943ff83845795118e7c2368d929bb78a3c23309ad889b6649ecf472e'
-const afterAstra='4bebc95c449d4840cb401406b9d35e0adb05791173752cfcf12c92103d05f2ef'
-export const isCurrent=(session,build)=>session.build===build||
- (!session.boss&&!session.tour&&session.build===beforeAstra&&build===afterAstra)
+// Resume only when these opponents and the referee match the saved session.
+// Completed replays remain available on this device.
+export const isCurrent=(session,build)=>!!build&&session.build===build
 export let active=null
 const changed=()=>window.dispatchEvent(new Event('league-progress'))
 export function planFor(s){
@@ -44,7 +41,7 @@ export function planFor(s){
 export async function begin({config,trial,boss=false,tour=false,previous,build,maps,dataBytes,loadAstra}){
  if(active)throw Error('已有比赛在运行，请先到「战绩」里暂停')
  const s=previous||{id:crypto.randomUUID(),created:Date.now(),config,trial,boss,tour,build,rows:[],elapsed:0}
- if(!isCurrent(s,build))throw Error('裁判版本已更新，请重新参赛。旧录像仍可观看。')
+ if(!isCurrent(s,build))throw Error('联赛已更新，请重新参赛。已保存的录像仍可观看。')
  s.build=build
  const plan=planFor(s)
  if(s.tour&&s.config.kind!==14){
@@ -75,7 +72,7 @@ export async function begin({config,trial,boss=false,tour=false,previous,build,m
  try{
   s.error=''
   await write(s)
-  worker=new Worker(new URL('./worker.js?v=3',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('./worker.js?v=7',import.meta.url),{type:'module'})
   worker.onerror=e=>fail(e.message||'计算线程未能启动，刷新后重试。')
   worker.onmessage=async({data})=>{
    if(run.ending)return
