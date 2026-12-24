@@ -142,7 +142,7 @@ function plot(g,frames,n){
 
 const layerFlags=['','influence','vision','both']
 const shotFlag=event=>(event.label==='破城'?'raid-':'clash-')+event.at
-export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers}){
+export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers,venue}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
  board.mapId=mapId
  const $=s=>root.querySelector(s)
@@ -158,8 +158,10 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  <div class="vTools">${share?btn('share','复制当前回合链接'):''}${btn('help','回放说明')}${btn('full','全屏')}</div></div>
  <div class="vBody${board.cols>board.rows*2?' longMap':''}">
  <div class="vBattle">
-  <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地<i></i>矿点</span>${layerControls()}<div class="vTabs vStyle" role="group" aria-label="画面模式"><button data-mode="map" aria-pressed="true">战术图</button><button data-mode="3d" aria-pressed="false">3D</button></div></div>
-  <div class="vStage"><canvas role="img" aria-label="机甲对战地图，点选机甲跟拍，拖动平移，双指或滚轮缩放"></canvas>
+  <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地</span>
+   <button class="vMine" data-v="mine" type="button" aria-label="定位金矿"><i></i><span>金矿</span><b>0</b></button>
+   ${layerControls()}<div class="vTabs vStyle" role="group" aria-label="画面模式"><button data-mode="map" aria-pressed="true">战术图</button><button data-mode="3d" aria-pressed="false">3D</button></div></div>
+  <div class="vStage"><canvas role="img" aria-label="机甲对战地图，点选机甲跟拍，点金矿放大，拖动平移，双指或滚轮缩放"></canvas>
    <div class="vZoom">${zoomButtons}</div>
    <button type="button" class="vCue" data-v="stopCue" aria-label="退出特写" title="退出特写，恢复原倍速" hidden>${svg('follow')}<b></b><span></span>${svg('close')}</button>
    <div class="vImpact" hidden></div>
@@ -172,7 +174,8 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  <div class="vFinalTools">${btn('replay','重新播放','重看')}${number<series?btn('advance','播放下一局','下一局'):'<button type="button" data-v="return">返回列表</button>'}</div></div>
  <div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">${svg('close')}</button>
  <strong>怎么看这场比赛</strong><p>蓝红两队争夺金色矿点。保有一座基地得 1 分，拆掉敌方一座得 2 分。机甲战损不直接计分。</p>
- <p>点机甲跟拍，拖动平移，双指或滚轮缩放，双击复位。3D 模式下右键拖动旋转。切换单方视野，只看该队能看到的战场。</p>
+ <p>点机甲跟拍，点金色菱形放大金矿，再点一次回全景。上方金矿按钮显示可见矿点数，点击可逐个查看。拖动平移，双指或滚轮缩放，双击复位。3D 模式下右键拖动旋转。切换单方视野，只看该队能看到的战场。</p>
+ <p>树木、道路、岸石和水生动物只作布景，不改变行走、视野或得分。</p>
  <p><b>势力范围</b>　底色按机甲绕开水面、最多走 12 步的到达时间估算。矿点能靠近，不能穿过。援军在两步内跟上时，该方提前一步计算。相差不超过一步算争夺。按陆地统计，不计分。</p>
  <p><b>视野覆盖</b>　斜纹显示机甲能看见的格子，含水面。距离平方不超过 77，地图两端相通。按全图统计。</p>
  <p>蓝红对应两队，紫色表示争夺或视野重叠。两层可叠加，切到单方视野时都会隐藏。</p>
@@ -193,14 +196,15 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   const full=$('[data-v=full]'),play=$('[data-v=pause]'),tabs=[...root.querySelectorAll('[data-view]')]
   const ticks=$('.vTicks'),jumps=$('.vJump')
   ticks.innerHTML=events.map((e,i)=>'<button data-jump="'+i+'" aria-label="跳转到第 '+e.at+' 回合前" style="left:'+100*e.at/Math.max(1,T)+'%"></button>').join('')
-  let t=limit(Number(turn)||0),view=-1,playing=t<T,disposed=false,raf=0,prev=0
-  let lastTurn=-1,lastCam=-2,hideEnd=false
+  let t=limit(Number(turn)||0),view=-1,playing=t<T&&!viewFlags.includes('still'),disposed=false,raf=0,prev=0
+  const mine=$('.vMine'),mineNumber=$('.vMine b')
+  let lastTurn=-1,lastCam=-2,lastSpot=-1,hideEnd=false
   const cue=$('.vCue'),cueName=$('.vCue b'),cueSpeed=$('.vCue span'),impact=$('.vImpact')
   let feature=null,tail=0
   const finale=events.some(e=>e.at===T&&e.label==='破城')||film.u.some(u=>u[2]===T)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const alpha=()=>t===T?tail:t-Math.floor(t)
-  let field=createRadar(canvas,board,draw,film),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
+  let field=createRadar(canvas,board,draw,film,venue),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
   const compact=matchMedia('(max-height:500px)')
   const graph=$('.vTrend canvas').getContext('2d'),panel=$('.vReport'),fog=$('.vFog')
   const moments=[...root.querySelectorAll('.vMoments button')]
@@ -324,7 +328,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     if(next==='3d'){
       styles[1].disabled=true;styles[1].textContent='载入中'
       notify('正在载入 3D 赛场，战术图可继续操作',0)
-      try{make=(await import('./field.js?v=4')).createField}
+      try{make=(await import('./field.js?v=5')).createField}
       catch{
         if(!disposed&&token===switchId){ready();notify('3D 载入失败，仍可使用战术图')}
         return
@@ -335,7 +339,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     fresh.removeAttribute('width');fresh.removeAttribute('height')
     let replacement
     try{
-      replacement=make(fresh,board,draw,film)
+      replacement=make(fresh,board,draw,film,field.getWorld?.())
       if(replacement.prepare)await replacement.prepare()
       if(disposed||token!==switchId){replacement.destroy();return}
       const target=field.getFollow(),n=Math.floor(t)
@@ -343,6 +347,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       canvas.after(fresh)
       replacement.draw(frames[n],frames[n+1],alpha(),view,overlay(frames[n]))
       if(target>=0)replacement.follow(target,field.getGoal?.())
+      else if(field.getSpot?.()>=0)replacement.spot(field.getSpot())
       else if(replacement.getFollow()>=0)replacement.reset()
     }catch{
       replacement?.destroy();fresh.remove()
@@ -354,7 +359,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     ready();paint();notify('');prev=0;draw()
   }
   function layout(mode,id){
-    $('.vBody').classList.toggle('longMap',board.cols>board.rows*2&&(mode==='map'||id<0))
+    $('.vBody').classList.toggle('longMap',board.cols>board.rows*2&&!(field.getSpot?.()>=0)&&(mode==='map'||id<0))
   }
   function icon(el,name,label){
     el.innerHTML=svg(name);el.title=label;el.setAttribute('aria-label',label)
@@ -368,7 +373,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     const layer=overlay(f)
     field.draw(f,frames[n+1],alpha(),view,layer)
     percentages(layer)
-    if(lastCam!==field.getFollow()){
+    const cell=field.getSpot?.()??-1
+    if(lastCam!==field.getFollow()||lastSpot!==cell){
+      lastSpot=cell
       lastCam=field.getFollow()
       layout(engine,lastCam)
       if(feature&&feature.id!==lastCam&&t<feature.at)endFeature()
@@ -379,6 +386,13 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     }
     if(n!==lastTurn){
       lastTurn=n
+      const remaining=field.getMines().length
+      if(String(remaining)!==mineNumber.textContent||!mine.title){
+        mineNumber.textContent=String(remaining)
+        mine.disabled=!remaining
+        mine.title=remaining?'当前可见 '+remaining+' 座金矿，点击逐个放大':'当前没有可见金矿'
+        mine.setAttribute('aria-label',remaining?'定位金矿，当前可见 '+remaining+' 座':mine.title)
+      }
       impactLabel(n)
       if(n!==T)hideEnd=false
       for(let i=0;i<2;i++){
@@ -440,8 +454,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     share:async()=>{
       const link=new URL(location.href),n=Math.floor(t)
       const scope=view<0?layerFlags[bits]:['blue','red'][view]
-      const shot=view<0&&feature&&t<feature.at?feature.flag:''
-      link.hash=[share,String(n),engine,scope,shot].filter(Boolean).join('/')
+      const cell=field.getSpot?.()
+      const shot=cell>=0?'spot-'+cell:view<0&&feature&&t<feature.at?feature.flag:''
+      link.hash=[share,String(n),engine,scope,shot,playing?'':'still'].filter(Boolean).join('/')
       try{await navigator.clipboard.writeText(link.href);if(!disposed)notify('已复制第 '+n+' 回合的链接')}
       catch{if(!disposed){history.replaceState(history.state,'',link);notify('已定位到当前回合，可复制地址栏链接')}}
     },
@@ -449,6 +464,16 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     left:()=>seek(Math.ceil(t)-1),right:()=>seek(Math.floor(t)+1),last:()=>seek(T),
     more:()=>field.zoom(1.55),less:()=>field.zoom(1/1.55),
     reset:()=>{endFeature();field.reset()},stopCue:()=>{endFeature();field.reset();draw()},
+    mine:()=>{
+      const visible=field.getMines()
+      if(!visible.length)return
+      const current=field.getSpot()
+      const i=visible.findIndex(p=>p.cell===current)
+      endFeature()
+      if(i>=0&&visible.length===1)field.reset()
+      else field.spot(visible[(i+1)%visible.length].cell)
+      draw()
+    },
     close:()=>{hideEnd=true;draw()},hide:()=>{help.hidden=true;draw()},
     help:()=>{help.hidden=!help.hidden;run(false);draw()},
     layers:()=>{if(view===-1)menu(!expanded)},
@@ -501,9 +526,12 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   document.addEventListener('fullscreenchange',fullscreen)
   document.addEventListener('visibilitychange',visibility)
   camera(startView);fullscreen()
+  const spot=viewFlags.find(s=>/^spot-\d{1,6}$/.test(s))
+  const cell=spot?Number(spot.slice(5)):-1
+  if(cell>=0&&cell<board.rows*board.cols)field.spot(cell)
   // Only replay known events in the full observer view. An explicit map or
   // 3D link without a shot stays wide even when very close to a capture.
-  const mark=view<0&&events.find(e=>e.at>t&&e.at-t<=24&&(
+  const mark=!spot&&view<0&&events.find(e=>e.at>t&&e.at-t<=24&&(
     viewFlags.includes(shotFlag(e))||(!viewFlags.length&&t>0&&e.label==='破城'&&film.u[e.id][1]<=t)))
   const highlight=mark&&(mark.label==='破城'?mark:clashFocus(film,frames,board,mark))
   if(highlight&&highlight.id!=null&&film.u[highlight.id][1]<=t){

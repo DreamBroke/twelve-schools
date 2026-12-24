@@ -180,7 +180,6 @@
 .viewerPage .vKey i{width:9px;height:9px;margin-left:9px;transform:rotate(45deg);display:inline-block}
 .viewerPage .vKey i:first-child{transform:none;background:#a7d7ff;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
 .viewerPage .vKey i:nth-child(2){border:1px solid #aad3ee;outline:1px solid #aad3ee;outline-offset:-4px}
-.viewerPage .vKey i:last-child{background:#ffcf64;width:7px;height:7px}
 .viewerPage .vStyle{margin-left:auto;background:#041225;border:1px solid #35475d}
 .viewerPage .vStyle button{min-width:50px;font-size:13px;height:28px}
 .viewerPage .vStyle [aria-pressed=true]{background:#204359;color:#84f5df}
@@ -357,7 +356,18 @@
  clip-path:polygon(50% 0,67% 36%,84% 24%,100% 90%,62% 76%,50% 92%,38% 76%,0 90%,16% 24%,33% 36%)
 }
 .viewerPage .vKey i:nth-child(2){border-radius:50%;width:11px;height:11px;background:radial-gradient(#cbecff 25%,transparent 36%);outline:0;box-shadow:0 0 0 2px #6995b44d}
-.viewerPage .vKey i:last-child{background:linear-gradient(90deg,#fff9c5 50%,#ffc254 50%)}
+.viewerPage .vMine{
+ flex:none;pointer-events:auto;height:33px;min-width:0;gap:7px;padding:0 10px;
+ color:#ffe196;background:#302a24;border:1px solid #776042;border-radius:8px;
+ font-size:13px;white-space:nowrap
+}
+.viewerPage .vMine i{display:block;transform:rotate(45deg);width:9px;height:9px;background:linear-gradient(135deg,#fffad0 32%,#ffd025 35% 68%,#ee9209 69%);outline:1px solid #ffdc63;box-shadow:0 0 7px #ffce4855}
+.viewerPage .vMine b{font:700 14px/1 Arial,sans-serif;text-align:center;min-width:1.12em}
+.viewerPage .vMine:hover:not(:disabled){color:#fff2bf;border-color:#d5aa54;background:#453826}
+.viewerPage .vMine:disabled{opacity:.58}
+@media(max-width:810px){.viewerPage .vMine{gap:6px;padding:0 7px;font-size:12px}}
+@media(max-width:385px){.viewerPage .vMine span{display:none}}
+@media(max-width:338px){.viewerPage .vMine{gap:4px;padding:0 4px}.viewerPage .vMine b{font-size:12px}}
 .viewerPage .vLayers button{height:33px;min-width:0;font-size:13px;font-weight:550;gap:7px;border:1px solid #38516b;color:#c6d8ea;background:#11273f;padding:0 11px;border-radius:8px}
 .viewerPage .vLayers button:hover{border-color:#6284a0;color:#fff;background:#1d3a55}
 .viewerPage .vLayers button[aria-pressed=true],.viewerPage .vLayers.lit [data-v=layers]{color:#86fbeb;background:#123f4b;border-color:#43a6a3}

@@ -214,8 +214,13 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=10')
-const chartModule=()=>import('./radar.js?v=10')
+const viewerModule=()=>import('./viewer.js?v=11')
+const chartModule=()=>import('./radar.js?v=11')
+async function terrain(mapId){
+ if(mapId==null)return
+ const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
+ return prepareVenue(grids[mapId],mapId)
+}
 const participant=()=>import('./enter.js?v=9')
 const records=()=>import('./store.js?v=9')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
@@ -278,22 +283,24 @@ async function render(){
   if(route==='speed'){clean=speed();return}
   if(route==='rules'){const guide=await kit();if(n===revision)rules(guide);return}
   if(view){
-   const [{viewer},{createRadar,createLayers},{maps:grids},data]=await Promise.all([
-    viewerModule(),chartModule(),maps(),route==='local'?localReplay(args):publicReplay(route,args)
+   const recording=route==='local'?localReplay(args):publicReplay(route,args)
+   const venueTask=route==='local'?recording.then(data=>terrain(data.mapId)):terrain(fixture(route,args)?.map)
+   const [{viewer},{createRadar,createLayers},{maps:grids},data,venue]=await Promise.all([
+    viewerModule(),chartModule(),maps(),recording,venueTask
    ])
    if(n!==revision)return
    if(!validReplay(data.film))throw Error('录像格式不正确')
    if(route==='star')reveal()
    const at=route==='star'?2:1
    const turn=data.share?Math.max(0,Math.min(data.film.t,Number(args[at])|0)):0
-   const viewFlags=data.share?args.slice(at+1,at+4):[]
+   const viewFlags=data.share?args.slice(at+1,at+6):[]
    const goTo=i=>{
     if(i<0||i>=data.series)return
     history.replaceState(null,'','#'+data.link(i))
     seen=prev
     render()
    }
-   clean=viewer({root,...data,map:grids[data.mapId],back,turn,viewFlags,team,names,goTo,createRadar,createLayers})
+   clean=viewer({root,...data,map:grids[data.mapId],back,turn,viewFlags,team,names,goTo,createRadar,createLayers,venue})
   }else if(['coach','code','stats'].includes(route)){
    const [[{studio,scorecard},,grid,d],guide]=await Promise.all([loadStudio(),route==='code'?kit():null])
    if(n!==revision)return
@@ -328,7 +335,10 @@ function warm(a){
  const [route,...args]=a.hash.slice(1).split('/')
  if(isView(route)){
   const tasks=[viewerModule(),chartModule(),maps()]
-  if(route!=='local')tasks.push(recording(fixture(route,args)))
+  if(route!=='local'){
+   const game=fixture(route,args)
+   if(game)tasks.push(recording(game),terrain(game.map))
+  }
   Promise.allSettled(tasks)
  }else if(route==='coach'||route==='code'||route==='stats'){
   Promise.allSettled([loadStudio(),route==='code'?kit():null])
