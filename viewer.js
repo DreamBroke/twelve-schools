@@ -198,7 +198,7 @@ export const shotLength=e=>e.label==='破城'?2.9375:1.375
 export const shotSpeed=r=>r< -1?.5:r< -.5||r>=.5?.25:.125
 export const shotTime=r=>r< -1?(r+1)*320-960:r< -.5?(r+.5)*640-640:r<.5?r*1280:(r-.5)*640+640
 export const shotTurn=ms=>ms< -960?(ms+960)/320-1:ms< -640?(ms+640)/640-.5:ms<640?ms/1280:(ms-640)/640+.5
-export const loadCamera=()=>import('./field.js?v=7')
+export const loadCamera=()=>import('./field.js?v=8')
 export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers,venue,loadField=loadCamera}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
  board.mapId=mapId
@@ -554,7 +554,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   function loop(now){
     raf=0
     if(disposed||!playing||holding)return
-    if(prev&&now-prev<14){raf=requestAnimationFrame(loop);return}
+    // Use one pacing decision for the HUD and the scene. Comparing a
+    // second wall clock inside WebGL can discard the frame after a slow draw.
+    if(prev&&now-prev<(field.frameInterval??14)){raf=requestAnimationFrame(loop);return}
     const dt=prev?Math.min(125,now-prev):0
     if(cinema&&feature){
       const r=t+tail-feature.at

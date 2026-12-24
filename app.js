@@ -220,8 +220,8 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=13')
-const chartModule=()=>import('./radar.js?v=13')
+const viewerModule=()=>import('./viewer.js?v=14')
+const chartModule=()=>import('./radar.js?v=14')
 async function terrain(mapId){
  if(mapId==null)return
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
