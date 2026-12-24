@@ -1,6 +1,9 @@
 import {decode,boardFor} from './engine.js?v=5'
 
 const paths={
+  layers:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+  land:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15',
+  vision:'M2 12S6 5 12 5s10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   share:'M9 15l6-6M8 11l-2 2a4 4 0 0 0 6 6l2-2M16 13l2-2a4 4 0 0 0-6-6l-2 2',
   prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',advance:'M5 5l10 7-10 7zM19 5v14',
   back:'M20 12H4M11 5l-7 7 7 7',full:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
@@ -29,7 +32,7 @@ export function captures(film,frames){
   // actually standing on the cell qualifies for the capture camera.
   return film.b.filter(b=>b[2]<=film.t).sort((a,b)=>a[2]-b[2]).flatMap(([cell,side,at])=>{
     const id=frames[at].units.find(([p,k])=>cell===p&&k!==side)?.[2]
-    return id==null?[]:[{at,t:Math.max(0,at-13),label:'破城',id}]
+    return id==null?[]:[{at,t:Math.max(0,at-13),label:'破城',id,cell}]
   })
 }
 // Derive the live scoreboard and jump points from the same trajectory.
@@ -59,12 +62,62 @@ export function report(film,frames){
  })
  return {rows,events:events.sort((a,b)=>a.at-b.at)}
 }
+
+// A peak-loss turn can contain several unrelated engagements. Choose the
+// largest local group, then frame a real pair from opposite teams. Do this
+// only for a requested highlight, never in a restricted camera.
+export function clashFocus(film,frames,board,event){
+ const {at,t}=event,{cols:W,rows:H}=board
+ const before=frames[at-1]?.units??[]
+ const fallen=before.filter(([,,id])=>film.u[id][2]===at)
+ if(!fallen.length)return event
+ function distance(a,b){
+   const x=Math.abs(a%W-b%W),z=Math.abs(Math.floor(a/W)-Math.floor(b/W))
+   return Math.min(x,W-x)**2+Math.min(z,H-z)**2
+ }
+ let best=-1,shot
+ for(const [cell,side,id] of fallen){
+   let rank=0,opponent,nearest=26
+   for(const [p] of fallen)if(distance(p,cell)<=25)rank+=10
+   for(const [p,team,other] of before)if(team!==side){
+     const d=distance(p,cell)
+     if(d<nearest){opponent=other;nearest=d}
+   }
+   if(opponent!=null)rank+=5-nearest*.1
+   if(film.u[id][1]<=t)rank++
+   if(rank>best){
+     best=rank
+     shot={...event,id,t:Math.max(t,film.u[id][1]),cell:{opponent,cell,at}}
+   }
+ }
+ return shot
+}
 const clock=n=>String(n).padStart(2,'0')
 const metrics=[['count','机甲'],['alive','基地'],['lost','战损']]
+const layers=[
+ [1,'land','势力范围','势力估算','底色 · 不计分',['蓝优','争夺','红优'],'按机甲沿地面抵达的步数估算陆地占比，不参与计分'],
+ [2,'vision','视野覆盖','视野覆盖','全图 · 斜纹',['仅蓝','重叠','仅红'],'双方机甲在当前回合能看见的格子，包含水面']
+]
+function layerControls(){
+ return `<div class="vLayers">
+ <button type="button" data-v="layers" aria-expanded="false" aria-controls="vChoices" aria-label="观赛图层">${svg('layers')}图层<i></i></button>
+ <div class="vChoices" id="vChoices" role="group" aria-label="观赛图层">
+  ${layers.map(([bit,key,name,,,,hint])=>`<button type="button" data-layer="${bit}" aria-pressed="false" title="${hint}">${svg(key)}${name}<i></i></button>`).join('')}
+  <small>底色表示势力估算，不计分。斜纹表示视野。紫色表示争夺或视野重叠。</small>
+ </div></div>`
+}
+function layerLegend(){
+ return `<section class="vLegend" aria-label="图层统计" hidden>
+ ${layers.map(([bit,key,,title,caption,labels,hint])=>`<div data-legend="${bit}" title="${hint}" hidden>
+  <h3>${svg(key)}${title}<span>${caption}</span></h3>
+  <div class="vFractions">${labels.map((name,i)=>`<span>${name}<b data-ratio="${bit}-${i}"></b></span>`).join('')}</div>
+ </div>`).join('')}</section>`
+}
 function insight(events){
  const matrix=metrics.map(([key,label])=>`<div class="vMetric" data-metric="${key}"><div><b></b><span>${label}</span><b></b></div><div class="vMeter"><i></i></div></div>`).join('')
  return `<aside class="vReport" aria-label="实时战况">
   <section class="vFacts"><h3><i></i>战况对比</h3>${matrix}</section>
+  ${layerLegend()}
   <section class="vTrend"><h3>兵力走势<span>最近 160 回合</span></h3><canvas width="520" height="138" role="img" aria-label="双方机甲数随回合变化"></canvas></section>
   <section class="vMoments"><h3>关键回合<span>点击回看</span></h3><div>${events.map((e,i)=>`<button data-jump="${i}" title="从第 ${e.t} 回合开始看"><b>${clock(e.at)}</b><i></i><span>${e.label}${e.label==='破城'?' · '+e.id+' 号':' · '+e.sum+' 台'}</span>${svg('play')}</button>`).join('')||'<small>本局没有交锋或破城</small>'}</div></section>
   <div class="vFog" hidden>单方视野已开启<br>切回全图查看双方数据</div>
@@ -87,8 +140,11 @@ function plot(g,frames,n){
  }
 }
 
-export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,number,series,share,createRadar}){
+const layerFlags=['','influence','vision','both']
+const shotFlag=event=>(event.label==='破城'?'raid-':'clash-')+event.at
+export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
+ board.mapId=mapId
  const $=s=>root.querySelector(s)
  const limit=t=>Math.max(0,Math.min(T,t))
  const [a,b]=film.s
@@ -102,9 +158,11 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
  <div class="vTools">${share?btn('share','复制当前回合链接'):''}${btn('help','回放说明')}${btn('full','全屏')}</div></div>
  <div class="vBody${board.cols>board.rows*2?' longMap':''}">
  <div class="vBattle">
-  <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地<i></i>矿点</span><div class="vTabs vStyle" role="group" aria-label="画面模式"><button data-mode="map" aria-pressed="true">战术图</button><button data-mode="3d" aria-pressed="false">3D</button></div></div>
+  <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地<i></i>矿点</span>${layerControls()}<div class="vTabs vStyle" role="group" aria-label="画面模式"><button data-mode="map" aria-pressed="true">战术图</button><button data-mode="3d" aria-pressed="false">3D</button></div></div>
   <div class="vStage"><canvas role="img" aria-label="机甲对战地图，点选机甲跟拍，拖动平移，双指或滚轮缩放"></canvas>
    <div class="vZoom">${zoomButtons}</div>
+   <button type="button" class="vCue" data-v="stopCue" aria-label="退出特写" title="退出特写，恢复原倍速" hidden>${svg('follow')}<b></b><span></span>${svg('close')}</button>
+   <div class="vImpact" hidden></div>
    <div class="vNotice" role="status" hidden></div></div>
  </div>
  ${insight(events)}
@@ -115,7 +173,10 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
  <div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">${svg('close')}</button>
  <strong>怎么看这场比赛</strong><p>蓝红两队争夺金色矿点。保有一座基地得 1 分，拆掉敌方一座得 2 分。机甲战损不直接计分。</p>
  <p>点机甲跟拍，拖动平移，双指或滚轮缩放，双击复位。3D 模式下右键拖动旋转。切换单方视野，只看该队能看到的战场。</p>
- <p>空格播放或暂停，方向键逐回合查看。时间轴的标记可跳到交锋和破城前。</p></div></div>
+ <p><b>势力范围</b>　底色按机甲绕开水面、最多走 12 步的到达时间估算。矿点能靠近，不能穿过。援军在两步内跟上时，该方提前一步计算。相差不超过一步算争夺。按陆地统计，不计分。</p>
+ <p><b>视野覆盖</b>　斜纹显示机甲能看见的格子，含水面。距离平方不超过 77，地图两端相通。按全图统计。</p>
+ <p>蓝红对应两队，紫色表示争夺或视野重叠。两层可叠加，切到单方视野时都会隐藏。</p>
+ <p>空格播放或暂停，方向键逐回合查看。点击关键回合可跟拍并在交战时慢放。手动选倍速即可取消慢放。</p></div></div>
  <div class="vBottom"><div class="vTimeline"><span class="vCounter"><strong>0</strong> / ${T} 回合</span><div class="vTrack">
  <input type="range" aria-label="回合进度" min="0" step="1" max="${T}" value="0"><div class="vTicks"></div></div></div>
  <div class="vControls"><div class="vCameras"><div class="vTabs" role="group" aria-label="战场视野">
@@ -134,6 +195,11 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
   ticks.innerHTML=events.map((e,i)=>'<button data-jump="'+i+'" aria-label="跳转到第 '+e.at+' 回合前" style="left:'+100*e.at/Math.max(1,T)+'%"></button>').join('')
   let t=limit(Number(turn)||0),view=-1,playing=t<T,disposed=false,raf=0,prev=0
   let lastTurn=-1,lastCam=-2,hideEnd=false
+  const cue=$('.vCue'),cueName=$('.vCue b'),cueSpeed=$('.vCue span'),impact=$('.vImpact')
+  let feature=null,tail=0
+  const finale=events.some(e=>e.at===T&&e.label==='破城')||film.u.some(u=>u[2]===T)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const alpha=()=>t===T?tail:t-Math.floor(t)
   let field=createRadar(canvas,board,draw,film),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
   const compact=matchMedia('(max-height:500px)')
   const graph=$('.vTrend canvas').getContext('2d'),panel=$('.vReport'),fog=$('.vFog')
@@ -143,6 +209,50 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
     return {key,numbers:row.querySelectorAll('b'),meter:row.querySelector('i')}
   })
   const notice=$('.vNotice'),styles=[...root.querySelectorAll('[data-mode]')]
+  const picker=$('.vLayers'),openLayers=$('[data-v=layers]'),legend=$('.vLegend')
+  const layerRows=layers.map(([bit])=>({
+    bit,button:$('[data-layer="'+bit+'"]'),row:$('[data-legend="'+bit+'"]'),
+    values:[0,1,2].map(i=>$('[data-ratio="'+bit+'-'+i+'"]'))
+  }))
+  const startView=viewFlags.includes('blue')?0:viewFlags.includes('red')?1:-1
+  const requestedMode=viewFlags.find(s=>s==='map'||s==='3d')
+  let bits=startView<0?Math.max(0,layerFlags.findIndex(k=>k&&viewFlags.includes(k))):0
+  let expanded=false,calc,legendVersion=0
+  function overlay(frame){
+    if(view!==-1||!bits)return null
+    calc??=createLayers(board)
+    return calc(frame,bits)
+  }
+  function menu(open){
+    expanded=open
+    picker.classList.toggle('open',open)
+    openLayers.setAttribute('aria-expanded',String(open))
+  }
+  function updateLayers(){
+    const active=view===-1?bits:0
+    picker.hidden=view!==-1
+    picker.classList.toggle('lit',!!active)
+    legend.hidden=!active
+    panel.classList.toggle('layered',!!active)
+    for(const {row,button,bit} of layerRows){
+      row.hidden=!(bit&active)
+      button.disabled=view!==-1
+      button.setAttribute('aria-pressed',String(!row.hidden))
+    }
+  }
+  function percentages(layer){
+    if(!layer||legendVersion===layer.version)return
+    legendVersion=layer.version
+    for(const {bit,values} of layerRows)if(bits&bit){
+      const counts=bit===1?layer.landCounts:layer.viewCounts
+      const total=bit===1?layer.land:layer.total
+      for(const [i,key] of [1,3,2].entries()){
+        const n=counts[key],percent=Math.round(n*100/Math.max(1,total))
+        const text=(n&&percent===0?'<1':percent===100&&n<total?'>99':percent)+'%'
+        if(values[i].textContent!==text)values[i].textContent=text
+      }
+    }
+  }
   if(series>1){
     $('[data-v=prev]').disabled=number<=1
     $('[data-v=next]').disabled=number>=series
@@ -151,6 +261,46 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
     clearTimeout(notifyTimer)
     notice.textContent=text;notice.hidden=!text
     if(limit)notifyTimer=setTimeout(()=>notice.hidden=true,limit)
+  }
+  function endFeature(restore=true){
+    if(feature&&restore)speed.value=feature.speed
+    feature=null;cue.hidden=true
+  }
+  function pace(){
+    if(!feature)return
+    const ahead=feature.at-t
+    if(ahead< -2.2){endFeature();return}
+    const value=String(Math.min(Number(feature.speed)||1,ahead>4?1:ahead>1?.5:.25))
+    if(speed.value!==value)speed.value=value
+    if(cueSpeed.textContent!==value+'×')cueSpeed.textContent=value+'×'
+  }
+  function direct(shot){
+    if(shot.id==null)return
+    field.follow(shot.id,shot.cell)
+    if(reduced)return
+    feature={at:shot.at,id:shot.id,flag:shotFlag(shot),speed:speed.value||'1'}
+    cueName.textContent=shot.label==='破城'?'破城特写':'交锋特写'
+    cue.hidden=false;pace()
+  }
+  speed.onchange=()=>endFeature(false)
+  function impactLabel(n){
+    impact.hidden=true
+    if(view!==-1||!n)return
+    // Base captures take priority. Avoid scoring an administrative settlement.
+    let raid
+    for(const e of events)if(e.label==='破城'&&e.at<=n&&e.at>n-4)raid=e
+    if(raid){
+      const cells=events.filter(e=>e.label==='破城'&&e.at===raid.at)
+      impact.textContent=cells.length>1?'第 '+raid.at+' 回合 · '+cells.length+' 座基地被攻破':
+        raid.id+' 号攻破'+(film.u[raid.id][3]?'蓝方':'红方')+'基地'
+      impact.hidden=false;return
+    }
+    for(let j=n;j>0&&j>n-3;j--){
+      const a=rows[j].lost[0]-rows[j-1].lost[0],b=rows[j].lost[1]-rows[j-1].lost[1]
+      if(a+b<4&&!(feature&&feature.at===j))continue
+      impact.textContent='第 '+j+' 回合战损　蓝 '+a+'　红 '+b
+      impact.hidden=false;return
+    }
   }
   function facts(n,f){
     if(view>=0)return
@@ -168,39 +318,43 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
     const token=++switchId
     const paint=()=>styles.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===engine)))
     if(save)try{sessionStorage.setItem('league-camera',next)}catch{}
-    styles[1].textContent='3D'
-    notify('')
-    if(engine===next){paint();return}
+    function ready(){styles[1].disabled=false;styles[1].textContent='3D'}
+    if(engine===next){ready();notify('');paint();return}
     let make=createRadar
     if(next==='3d'){
-      styles[1].textContent='载入中'
+      styles[1].disabled=true;styles[1].textContent='载入中'
       notify('正在载入 3D 赛场，战术图可继续操作',0)
-      try{make=(await import('./field.js?v=3')).createField}
+      try{make=(await import('./field.js?v=4')).createField}
       catch{
-        if(!disposed&&token===switchId){styles[1].textContent='3D';notify('3D 载入失败，仍可使用战术图')}
+        if(!disposed&&token===switchId){ready();notify('3D 载入失败，仍可使用战术图')}
         return
       }
     }
     if(disposed||token!==switchId)return
-    styles[1].textContent='3D'
-    const target=field.getFollow(),fresh=canvas.cloneNode(false)
+    const fresh=canvas.cloneNode(false)
     fresh.removeAttribute('width');fresh.removeAttribute('height')
-    const layout=mode=>$('.vBody').classList.toggle('longMap',mode==='map'&&board.cols>board.rows*2)
-    layout(next)
-    canvas.after(fresh)
     let replacement
     try{
       replacement=make(fresh,board,draw,film)
-      const n=Math.floor(t)
-      replacement.draw(frames[n],frames[n+1],t-n,view)
-      if(target>=0)replacement.follow(target)
+      if(replacement.prepare)await replacement.prepare()
+      if(disposed||token!==switchId){replacement.destroy();return}
+      const target=field.getFollow(),n=Math.floor(t)
+      layout(next,target)
+      canvas.after(fresh)
+      replacement.draw(frames[n],frames[n+1],alpha(),view,overlay(frames[n]))
+      if(target>=0)replacement.follow(target,field.getGoal?.())
       else if(replacement.getFollow()>=0)replacement.reset()
     }catch{
-      replacement?.destroy();fresh.remove();layout(engine);notify('切换画面失败，请重试');return
+      replacement?.destroy();fresh.remove()
+      if(!disposed&&token===switchId){ready();layout(engine,field.getFollow());notify('切换画面失败，请重试')}
+      return
     }
     field.destroy();canvas.remove()
     field=replacement;canvas=fresh;engine=next
-    paint();notify('');prev=0;draw()
+    ready();paint();notify('');prev=0;draw()
+  }
+  function layout(mode,id){
+    $('.vBody').classList.toggle('longMap',board.cols>board.rows*2&&(mode==='map'||id<0))
   }
   function icon(el,name,label){
     el.innerHTML=svg(name);el.title=label;el.setAttribute('aria-label',label)
@@ -211,9 +365,13 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
   function draw(){
     if(disposed)return
     const n=Math.floor(t),f=frames[n]
-    field.draw(f,frames[n+1],t-n,view)
+    const layer=overlay(f)
+    field.draw(f,frames[n+1],alpha(),view,layer)
+    percentages(layer)
     if(lastCam!==field.getFollow()){
       lastCam=field.getFollow()
+      layout(engine,lastCam)
+      if(feature&&feature.id!==lastCam&&t<feature.at)endFeature()
       follow.setAttribute('aria-pressed',String(lastCam>=0))
       follow.querySelector('span').textContent=lastCam<0?'跟拍':'#'+lastCam
       follow.title=lastCam<0?'跟拍机甲':'取消跟拍 '+lastCam+' 号'
@@ -221,6 +379,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
     }
     if(n!==lastTurn){
       lastTurn=n
+      impactLabel(n)
       if(n!==T)hideEnd=false
       for(let i=0;i<2;i++){
         scores[i].textContent=view===-1?f.score[i]:'–'
@@ -230,17 +389,21 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
       range.value=n;counter.textContent=n
       range.style.setProperty('--played',(100*n/Math.max(1,T))+'%')
     }
-    finish.hidden=hideEnd||view!==-1||t!==T||!help.hidden
+    finish.hidden=hideEnd||view!==-1||t!==T||!help.hidden||playing
   }
   function loop(now){
     raf=0
     if(disposed||!playing)return
     if(prev&&now-prev<14){raf=requestAnimationFrame(loop);return}
-    if(prev)t=limit(t+Math.min(125,now-prev)*Number(speed.value)/160)
+    const dt=prev?Math.min(125,now-prev):0
+    if(t===T)tail=Math.min(3.5,tail+dt/210)
+    else t=limit(t+dt*Number(speed.value)/160)
     prev=now
+    pace()
+    const done=t===T&&(!finale||view!==-1||reduced||tail>=3.5)
+    if(done){playing=false;endFeature();mode()}
     draw()
-    if(t===T){playing=false;mode()}
-    else raf=requestAnimationFrame(loop)
+    if(!done)raf=requestAnimationFrame(loop)
   }
   function run(enable){
     playing=enable;prev=0
@@ -250,10 +413,13 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
   }
   function seek(p,go=false){
     if(seekFrame){cancelAnimationFrame(seekFrame);seekFrame=0}
-    t=limit(p);help.hidden=true;hideEnd=false;draw();run(go)
+    endFeature();tail=0
+    t=limit(p);help.hidden=true;hideEnd=false;run(go);draw()
   }
   function camera(v){
+    endFeature()
     view=v;lastTurn=-1
+    menu(false);updateLayers()
     field.reset()
     tabs.forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.view===v)))
     ticks.hidden=jumps.hidden=v!==-1
@@ -261,7 +427,8 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
     draw()
   }
   function toggle(){
-    if(t===T){field.reset();seek(0,true)}
+    if(t===T&&playing){endFeature();run(false);draw()}
+    else if(t===T){field.reset();seek(0,true)}
     else{help.hidden=true;run(!playing);draw()}
   }
   function fullscreen(){
@@ -271,16 +438,20 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
   const actions={
     back,return:back,prev:()=>goTo(number-2),next:()=>goTo(number),advance:()=>goTo(number),
     share:async()=>{
-      const link=new URL(location.href)
-      link.hash=share+'/'+Math.floor(t)
-      try{await navigator.clipboard.writeText(link.href);notify('已复制第 '+link.hash.split('/').at(-1)+' 回合的链接')}
-      catch{history.replaceState(null,'',link);notify('已定位到当前回合，可复制地址栏链接')}
+      const link=new URL(location.href),n=Math.floor(t)
+      const scope=view<0?layerFlags[bits]:['blue','red'][view]
+      const shot=view<0&&feature&&t<feature.at?feature.flag:''
+      link.hash=[share,String(n),engine,scope,shot].filter(Boolean).join('/')
+      try{await navigator.clipboard.writeText(link.href);if(!disposed)notify('已复制第 '+n+' 回合的链接')}
+      catch{if(!disposed){history.replaceState(history.state,'',link);notify('已定位到当前回合，可复制地址栏链接')}}
     },
     pause:toggle,replay:toggle,first:()=>{field.reset();seek(0)},
     left:()=>seek(Math.ceil(t)-1),right:()=>seek(Math.floor(t)+1),last:()=>seek(T),
-    more:()=>field.zoom(1.55),less:()=>field.zoom(1/1.55),reset:()=>field.reset(),
+    more:()=>field.zoom(1.55),less:()=>field.zoom(1/1.55),
+    reset:()=>{endFeature();field.reset()},stopCue:()=>{endFeature();field.reset();draw()},
     close:()=>{hideEnd=true;draw()},hide:()=>{help.hidden=true;draw()},
     help:()=>{help.hidden=!help.hidden;run(false);draw()},
+    layers:()=>{if(view===-1)menu(!expanded)},
     follow:()=>{
       if(field.getFollow()>=0){field.reset();return}
       const f=frames[Math.floor(t)]
@@ -290,19 +461,26 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
     full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{full.hidden=true}}
   }
   function press(e){
+    if(expanded&&!e.target.closest('.vLayers'))menu(false)
     const el=e.target.closest('button')
     if(!el)return
-    const {v,jump,view:side,mode}=el.dataset
+    const {v,jump,view:side,mode,layer}=el.dataset
+    if(layer!==undefined){
+      if(view===-1&&(+layer===1||+layer===2)){bits^=+layer;updateLayers();draw()}
+      return
+    }
     if(mode){switchMode(mode);return}
     if(side!==undefined)camera(Number(side))
     else if(jump!==undefined){
       if(view!==-1)return
       const mark=events[Number(jump)]
-      field.reset();seek(mark.t,true)
-      if(mark.id!=null)field.follow(mark.id)
+      const shot=mark.label==='破城'?mark:clashFocus(film,frames,board,mark)
+      field.reset();seek(shot.t,true)
+      direct(shot);draw()
     }else if(v)actions[v]?.()
   }
   function key(e){
+    if(e.key==='Escape'&&expanded){menu(false);openLayers.focus();return}
     if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('select,input,textarea'))return
     if(e.key==='Escape'&&!help.hidden){actions.hide();return}
     if(e.code==='Space'&&e.target.closest?.('button'))return
@@ -322,19 +500,22 @@ export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,nu
   document.addEventListener('keydown',key)
   document.addEventListener('fullscreenchange',fullscreen)
   document.addEventListener('visibilitychange',visibility)
-  camera(-1);fullscreen()
-  const highlight=events.find(e=>e.label==='破城'&&t>0&&e.at>t&&e.at-t<=24&&film.u[e.id][1]<=t)
-  if(highlight){
-    speed.value='0.5'
-    field.follow(highlight.id)
-    draw()
+  camera(startView);fullscreen()
+  // Only replay known events in the full observer view. An explicit map or
+  // 3D link without a shot stays wide even when very close to a capture.
+  const mark=view<0&&events.find(e=>e.at>t&&e.at-t<=24&&(
+    viewFlags.includes(shotFlag(e))||(!viewFlags.length&&t>0&&e.label==='破城'&&film.u[e.id][1]<=t)))
+  const highlight=mark&&(mark.label==='破城'?mark:clashFocus(film,frames,board,mark))
+  if(highlight&&highlight.id!=null&&film.u[highlight.id][1]<=t){
+    direct(highlight);draw()
   }
-  let preference
-  try{preference=sessionStorage.getItem('league-camera')}catch{}
+  let preference=requestedMode
+  if(!preference)try{preference=sessionStorage.getItem('league-camera')}catch{}
   if(preference==='3d'||(!preference&&highlight))switchMode('3d',false)
   run(playing)
   return ()=>{
     disposed=true
+    speed.onchange=null
     if(raf)cancelAnimationFrame(raf)
     clearTimeout(notifyTimer)
     if(seekFrame)cancelAnimationFrame(seekFrame)

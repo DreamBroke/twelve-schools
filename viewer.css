@@ -230,6 +230,12 @@
  .viewerPage .vTrend canvas{height:45px}
  .viewerPage .vMoments button{height:32px}
 }
+@media(min-width:811px) and (max-width:1170px) and (min-height:501px){
+ .viewerPage .vSide{padding-inline:8px}
+ .viewerPage .vName{font-size:15px}
+ .viewerPage .vName>span{gap:5px}
+ .viewerPage .vName svg{width:19px!important}
+}
 @media(max-width:1020px){
  .viewerPage .vBody{grid-template-columns:minmax(0,1fr) 213px}
  .viewerPage .vReport{padding-inline:13px}
@@ -340,4 +346,130 @@
  .viewerPage .longMap .vReport section{padding:9px 0}
  .viewerPage .longMap .vReport .vMetric{margin-top:5px}
  .viewerPage .longMap .vTrend canvas{height:43px}
+}
+
+/* Spectator overlays remain separate from the two restricted cameras. */
+.viewerPage .vStrip{flex:none;position:relative;gap:14px}
+.viewerPage .vLayers{margin-left:auto;flex:none}
+.viewerPage .vLayers:not([hidden])+.vStyle{margin-left:0}
+.viewerPage .vKey i:first-child{
+ width:12px;height:13px;
+ clip-path:polygon(50% 0,67% 36%,84% 24%,100% 90%,62% 76%,50% 92%,38% 76%,0 90%,16% 24%,33% 36%)
+}
+.viewerPage .vKey i:nth-child(2){border-radius:50%;width:11px;height:11px;background:radial-gradient(#cbecff 25%,transparent 36%);outline:0;box-shadow:0 0 0 2px #6995b44d}
+.viewerPage .vKey i:last-child{background:linear-gradient(90deg,#fff9c5 50%,#ffc254 50%)}
+.viewerPage .vLayers button{height:33px;min-width:0;font-size:13px;font-weight:550;gap:7px;border:1px solid #38516b;color:#c6d8ea;background:#11273f;padding:0 11px;border-radius:8px}
+.viewerPage .vLayers button:hover{border-color:#6284a0;color:#fff;background:#1d3a55}
+.viewerPage .vLayers button[aria-pressed=true],.viewerPage .vLayers.lit [data-v=layers]{color:#86fbeb;background:#123f4b;border-color:#43a6a3}
+.viewerPage .vChoices{display:flex;gap:7px}
+.viewerPage .vChoices small,.viewerPage .vLayers [data-v=layers]{display:none}
+.viewerPage .vLayers .vIcon,.viewerPage .vLegend .vIcon{width:16px;height:16px}
+.viewerPage .vLayers button i{display:none;width:5px;height:5px;border-radius:50%;background:currentColor}
+.viewerPage .vReport .vLegend{padding-block:13px}
+.viewerPage .vLegend>div+div:not([hidden]){margin-top:12px}
+.viewerPage .vLegend>div[hidden]+div{margin-top:0}
+.viewerPage .vLegend h3{gap:6px;font-size:14px}
+.viewerPage .vLegend .vIcon{color:#8baabe}
+.viewerPage .vLegend h3 span{color:#a0b4ca;font-weight:400;letter-spacing:0}
+.viewerPage .vFractions{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap;margin-top:7px;font-size:12px}
+.viewerPage .vFractions span{color:var(--v-blue);display:inline-flex;align-items:baseline;gap:4px}
+.viewerPage .vFractions span:nth-child(2){color:#d5b2ff}
+.viewerPage .vFractions span:last-child{color:var(--v-red)}
+.viewerPage .vFractions b{font:700 13px/1.25 Arial,sans-serif}
+.viewerPage .vHelp{width:min(92%,435px);scrollbar-width:thin}
+.viewerPage .vHelp b{color:#83e7de}
+.viewerPage .vHelp p{font-size:13px}
+.viewerPage .vStage{
+ background:radial-gradient(ellipse 55% 86% at 50% 48%,#12374ec4,transparent),
+ linear-gradient(#7db7ed08 1px,transparent 1px) 50% 50% / 37px 37px,
+ linear-gradient(90deg,#7db7ed08 1px,transparent 1px) 50% 50% / 37px 37px,#051120
+}
+.viewerPage .vStage:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,#325d7916,transparent 36%,transparent 66%,#20557817),radial-gradient(ellipse at center,transparent 60%,#020912aa)}
+.viewerPage .vFinish{box-shadow:0 16px 56px #020c1cc4}
+@media(min-width:811px) and (max-height:819px){
+ .viewerPage .vReport.layered section{padding-block:11px}
+ .viewerPage .vReport.layered .vMetric{margin-top:7px}
+ .viewerPage .vReport.layered .vTrend canvas{height:48px;margin-top:5px}
+ .viewerPage .vReport.layered .vMoments button{height:32px}
+ .viewerPage .vReport.layered .vMoments>div{gap:1px;margin-top:6px}
+}
+@media(min-width:811px) and (max-height:674px){
+ .viewerPage .vReport.layered .vTrend{display:none}
+}
+@media(min-width:811px) and (max-width:1020px){
+ .viewerPage .vKey{display:none}
+ .viewerPage .vFractions{font-size:11px}
+ .viewerPage .vFractions span{gap:2px}
+ .viewerPage .vFractions b{font-size:12px}
+ .viewerPage .vStrip{gap:10px;padding-inline:10px}
+}
+@media(max-width:810px) and (min-height:501px){
+ .viewerPage .vStrip{gap:6px;z-index:2}
+ .viewerPage .vReport.layered .vTrend{display:none}
+ .viewerPage .vReport.layered{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:14px}
+ .viewerPage .vReport.layered .vFacts,.viewerPage .vReport.layered .vLegend{grid-column:1/-1;display:flex;gap:16px;padding:7px 0}
+ .viewerPage .vReport.layered .vFacts h3{display:none}
+ .viewerPage .vReport.layered .vMetric{flex:1;margin:0}
+ .viewerPage .vReport.layered .vLegend{display:grid;gap:4px}
+ .viewerPage .vLegend>div+div:not([hidden]){margin-top:0}
+ .viewerPage .vLegend>div{display:grid;grid-template-columns:minmax(95px,.65fr) minmax(180px,1.35fr);align-items:center;gap:4px}
+ .viewerPage .vLegend h3{font-size:12px;gap:5px}
+ .viewerPage .vLegend .vIcon{width:14px;height:14px}
+ .viewerPage .vFractions{margin-top:0}
+ .viewerPage .vLegend [data-legend="1"] .vIcon{color:#a5bbff}
+}
+@media(max-width:660px),(max-height:500px){
+ .viewerPage .vKey{display:none}
+ .viewerPage .vLayers [data-v=layers]{display:inline-flex;height:34px;padding:0 10px}
+ .viewerPage .vLayers.lit [data-v=layers] i{display:block}
+ .viewerPage .vChoices{display:none;position:absolute;right:10px;top:calc(100% - 2px);width:min(274px,94vw);padding:10px;border:1px solid #385370;border-radius:12px;background:#0b1b30fa;box-shadow:0 12px 26px #0108189c}
+ .viewerPage .vLayers.open .vChoices{display:grid;grid-template-columns:1fr 1fr}
+ .viewerPage .vChoices small{display:block;grid-column:1/-1;font-size:12px;color:#bbccde;line-height:1.6;padding:2px 3px}
+ .viewerPage .vChoices button{height:40px;gap:6px;padding:0 7px}
+ .viewerPage .vChoices button[aria-pressed=true] i{display:block}
+}
+@media(max-width:620px) and (min-height:580px) and (orientation:portrait){
+ .viewerPage .longMap .vReport.layered .vFacts,.viewerPage .longMap .vReport.layered .vLegend{display:block;padding:11px 0}
+ .viewerPage .longMap .vReport.layered .vMetric{margin-top:7px}
+ .viewerPage .longMap .vReport.layered .vFacts h3{display:flex}
+ .viewerPage .longMap .vLegend>div{display:block}
+ .viewerPage .longMap .vLegend>div:not([hidden])+div{margin-top:10px}
+ .viewerPage .longMap .vFractions{margin-top:5px}
+ .viewerPage .longMap .vFractions span{flex-direction:column;gap:1px;align-items:center}
+ .viewerPage .longMap .vFractions b{font-size:14px}
+}
+@media(max-width:365px){
+ .viewerPage .vLayers [data-v=layers]{gap:4px;padding:0 7px;font-size:12px}
+ .viewerPage .vStrip{padding-inline:5px;gap:4px}
+ .viewerPage .vSeries button{min-width:26px}
+ .viewerPage .vFractions span{gap:2px}
+ .viewerPage .vFractions,.viewerPage .vFractions b{font-size:11px}
+ .viewerPage .vLegend>div{grid-template-columns:85px minmax(0,1fr)}
+}
+@media(max-height:500px){
+ .viewerPage .vStrip{position:absolute;gap:7px}
+ .viewerPage .vLayers [data-v=layers]{height:31px}
+ .viewerPage .vChoices{top:calc(100% + 3px);right:0}
+}
+
+/* Highlight playback advertises its real speed and can be left at once. */
+.viewerPage .vCue,.viewerPage .vImpact{
+ position:absolute;z-index:1;left:14px;border:1px solid #5677937d;
+ background:linear-gradient(105deg,#0b2037f5,#081a30e8);box-shadow:0 3px 14px #020b1938;
+ color:#eef5ff;border-radius:7px;padding:0 10px;font-size:12px;line-height:32px;white-space:nowrap
+}
+.viewerPage .vCue{top:13px;height:32px;gap:7px}
+.viewerPage .vCue .vIcon{width:14px;height:14px;color:#a4bed2}
+.viewerPage .vCue .vIcon:first-child,.viewerPage .vCue span{color:var(--v-accent)}
+.viewerPage .vCue span{min-width:34px;font:600 13px/1 Arial,sans-serif}
+.viewerPage .vImpact{bottom:14px;letter-spacing:.03em;color:#ffe1a0;pointer-events:none;border-left:2px solid #f9be68}
+.viewerPage .vCue:hover{background:#17354e}
+@media(max-width:810px){
+ .viewerPage .vCue,.viewerPage .vImpact{left:6px;font-size:11px;padding-inline:7px;line-height:28px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
+ .viewerPage .vCue{top:6px;height:28px;gap:4px}
+ .viewerPage .vImpact{bottom:6px}
+}
+@media(max-height:500px){
+ .viewerPage .vCue{top:45px;left:8px}
+ .viewerPage .vImpact{bottom:6px;left:8px}
 }

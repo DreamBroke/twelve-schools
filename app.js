@@ -25,7 +25,7 @@ function home(d){
  <p>${names[top[0].i]}夺冠，陈默第${['一','二','三'][rank-1]||rank}。<br>如果你带队参赛，能排第几？</p>
  <div class="line"><a href="#watch" class="btn primary">${icon('play')}看比赛</a><a href="#coach" class="btn glass">${icon('coach')}当教练</a><a href="#code" class="btn glass">${icon('code')}写程序</a></div>
  <div class="metrics"><b>12</b> 校队<i></i><b>1,584</b> 对局<i></i><b>${d.cup.reduce((t,r)=>t+r[2],0).toLocaleString('en-US')}</b> 回合</div>
- <a class="spotlight" href="#film/8/197"><span class="spotPlay">${icon('play')}</span><div><small>焦点对局　/　第 09 局</small><strong>北华梦之队 <em>VS</em> 敢平推</strong></div>${icon('arrow')}</a>
+ <a class="spotlight" href="#film/8/162/clash-175"><span class="spotPlay">${icon('play')}</span><div><small>交锋特写　/　第 09 局</small><strong>北华梦之队 <em>VS</em> 敢平推</strong></div>${icon('arrow')}</a>
  </div></section>
  <div class="bound sections">
  <section>${head('名场面',more('watch','全部录像'))}
@@ -214,8 +214,8 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=9')
-const chartModule=()=>import('./radar.js?v=9')
+const viewerModule=()=>import('./viewer.js?v=10')
+const chartModule=()=>import('./radar.js?v=10')
 const participant=()=>import('./enter.js?v=9')
 const records=()=>import('./store.js?v=9')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
@@ -278,20 +278,22 @@ async function render(){
   if(route==='speed'){clean=speed();return}
   if(route==='rules'){const guide=await kit();if(n===revision)rules(guide);return}
   if(view){
-   const [{viewer},{createRadar},{maps:grids},data]=await Promise.all([
+   const [{viewer},{createRadar,createLayers},{maps:grids},data]=await Promise.all([
     viewerModule(),chartModule(),maps(),route==='local'?localReplay(args):publicReplay(route,args)
    ])
    if(n!==revision)return
    if(!validReplay(data.film))throw Error('录像格式不正确')
    if(route==='star')reveal()
-   const turn=route==='film'||route==='star'?Math.max(0,Math.min(data.film.t,Number(args[route==='star'?2:1])|0)):0
+   const at=route==='star'?2:1
+   const turn=data.share?Math.max(0,Math.min(data.film.t,Number(args[at])|0)):0
+   const viewFlags=data.share?args.slice(at+1,at+4):[]
    const goTo=i=>{
     if(i<0||i>=data.series)return
     history.replaceState(null,'','#'+data.link(i))
     seen=prev
     render()
    }
-   clean=viewer({root,...data,map:grids[data.mapId],back,turn,team,names,goTo,createRadar})
+   clean=viewer({root,...data,map:grids[data.mapId],back,turn,viewFlags,team,names,goTo,createRadar,createLayers})
   }else if(['coach','code','stats'].includes(route)){
    const [[{studio,scorecard},,grid,d],guide]=await Promise.all([loadStudio(),route==='code'?kit():null])
    if(n!==revision)return
