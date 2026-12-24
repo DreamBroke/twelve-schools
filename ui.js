@@ -61,8 +61,9 @@ export const title=(h,p,extra='')=>`<div class="spread title"><div><h1>${html(h)
 export const head=(h,extra='')=>`<div class="spread headrow"><h2>${html(h)}</h2>${extra}</div>`
 export const options=(list,selected)=>list.map(([i,text])=>`<option value="${html(i)}" ${String(selected)===String(i)?'selected':''}>${html(text)}</option>`).join('')
 export const choices=schools.slice(0,12).map((s,i)=>[i,s+' · '+names[i]])
-export function table(stats,small=false,personal=false){
- return `<div class="panel tscroll"><table class="${small?'brief':''}"><thead><tr><th>排名</th><th>战队</th><th>胜</th><th>平</th><th>负</th><th>积分</th></tr></thead><tbody>${stats.map(r=>`<tr class="${r.i===12||r.i===14&&personal===14?'me':r.i===0?'chen':''}"><td><span class="place p${r.rank}">${r.rank}</span></td><td>${team(personal&&r.i===12?personal:r.i,true)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td><b>${r.points.toFixed(1)}</b></td></tr>`).join('')}</tbody></table></div>`
+export function table(stats,small=false,personal=false,destination){
+ const club=i=>destination?`<a class="rowLink" href="#${html(destination(i))}">${team(i,true)}</a>`:team(i,true)
+ return `<div class="panel tscroll"><table class="${small?'brief':''}"><thead><tr><th>排名</th><th>战队</th><th>胜</th><th>平</th><th>负</th><th>积分</th></tr></thead><tbody>${stats.map(r=>`<tr class="${r.i===12||r.i===14&&personal===14?'me':r.i===0?'chen':''}"><td><span class="place p${r.rank}">${r.rank}</span></td><td>${club(personal&&r.i===12?personal:r.i)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td><b>${r.points.toFixed(1)}</b></td></tr>`).join('')}</tbody></table></div>`
 }
 export function terrain(canvas,map){
  const {rows,cols,grid}=map,ctx=canvas.getContext('2d')

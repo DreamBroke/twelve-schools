@@ -1,14 +1,14 @@
 import {schedule,challenge,invitationalPlan} from './engine.js?v=5'
-export const db=new Promise((resolve,reject)=>{
+let db
+function open(){return db??=new Promise((resolve,reject)=>{
  if(!globalThis.indexedDB)return reject(Error('浏览器禁止保存战绩'))
  const request=indexedDB.open('twelve-circuit-2013',1)
  request.onupgradeneeded=()=>{for(const s of ['sessions','replays'])request.result.createObjectStore(s)}
  request.onsuccess=()=>resolve(request.result)
  request.onerror=()=>reject(request.error)
-})
-db.catch(()=>{})
+}).catch(e=>{db=null;throw e})}
 async function read(tbl,id){
- const d=await db
+ const d=await open()
  return new Promise((resolve,reject)=>{
   const store=d.transaction(tbl).objectStore(tbl)
   const r=id?store.get(id):store.getAll()
@@ -20,7 +20,7 @@ export const sessions=async()=> (await read('sessions')).sort((a,b)=>b.created-a
 export const getSession=id=>read('sessions',id)
 export const getFilm=id=>read('replays',id)
 function write(s,film){
- return db.then(d=>new Promise((resolve,reject)=>{
+ return open().then(d=>new Promise((resolve,reject)=>{
   const tx=d.transaction(['sessions','replays'],'readwrite')
   tx.objectStore('sessions').put(s,s.id)
   if(film)tx.objectStore('replays').put(film,s.id+'-'+(s.rows.length-1))
@@ -32,7 +32,7 @@ function write(s,film){
 // Completed replays remain available on this device.
 export const isCurrent=(session,build)=>!!build&&session.build===build
 export let active=null
-const changed=()=>window.dispatchEvent(new Event('league-progress'))
+const changed=()=>window.dispatchEvent(new CustomEvent('league-progress',{detail:!!active}))
 export function planFor(s){
  if(s.trial)return [s.trial]
  if(s.tour)return invitationalPlan(s.config.kind)
@@ -41,10 +41,11 @@ export function planFor(s){
 export async function begin({config,trial,boss=false,tour=false,previous,build,maps,dataBytes,loadAstra}){
  if(active)throw Error('已有比赛在运行，请先到「战绩」里暂停')
  const s=previous||{id:crypto.randomUUID(),created:Date.now(),config,trial,boss,tour,build,rows:[],elapsed:0}
+ if(![12,13].includes(s.config.kind))throw Error('校队与 Astra 的录像已在邀请赛开放')
  if(!isCurrent(s,build))throw Error('联赛已更新，请重新参赛。已保存的录像仍可观看。')
  s.build=build
  const plan=planFor(s)
- if(s.tour&&s.config.kind!==14){
+ if(s.tour){
   await loadAstra()
   if(active)throw Error('已有比赛在运行，请先到「战绩」里暂停')
  }
@@ -72,7 +73,7 @@ export async function begin({config,trial,boss=false,tour=false,previous,build,m
  try{
   s.error=''
   await write(s)
-  worker=new Worker(new URL('./worker.js?v=7',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('./worker.js?v=9',import.meta.url),{type:'module'})
   worker.onerror=e=>fail(e.message||'计算线程未能启动，刷新后重试。')
   worker.onmessage=async({data})=>{
    if(run.ending)return
@@ -87,9 +88,9 @@ export async function begin({config,trial,boss=false,tour=false,previous,build,m
    Object.assign(s,updated)
    if(run.pausing||s.rows.length===plan.length){done();return}
    run.started=Date.now()
-   changed();next()
+   next();changed()
   }
-  next(true)
+  next(true);changed()
  }catch(e){done();throw e}
  return s.id
 }

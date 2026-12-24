@@ -79,3 +79,123 @@
  .tabs small{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1150px){
+ .tourGrid{grid-template-columns:235px minmax(0,1fr);gap:15px}
+ .tourPanel .fixture{padding-inline:11px;gap:7px;grid-template-columns:126px minmax(0,1fr) 63px minmax(0,1fr) 97px 17px}
+ .tourPanel .team{font-size:14px}.tourPanel .maplabel,.tourPanel .time{font-size:13px}
+ .tourPanel .fixture strong{word-spacing:0;font-size:17px}
+ .opponents .duel{padding:12px 10px;font-size:13px}
+}
+@media(max-width:1000px){
+ .tourGrid{display:block}.opponents,.tourPanel #pairTitle{display:none}
+ .tourPanel .fixture{padding-inline:16px;gap:10px}
+ .hero .btn{padding:0 16px}.spotlight{gap:10px;padding:13px}
+ .spotlight>.ic{margin-left:6px}
+ .spotlight strong{font-size:16px}
+ .fixture{grid-template-columns:128px minmax(0,1fr) 75px minmax(0,1fr) 84px 18px}
+ .maplabel{font-size:13px}
+ .signal{padding-block:26px}
+}
+@media(max-width:810px){
+ .hero .btn{font-size:14px;padding-inline:13px}
+ .spotlight>.ic{display:none}
+ .spotlight .spotPlay{width:32px;height:32px}
+ .signal .tourTotal{display:none}
+ .filters #resetFilters{margin-left:0}
+}
+@media(max-width:740px){
+ .head nav a[aria-current=page]{color:#1458df}
+ .hero:before{background-position:43% center}
+ .heroBody{padding-block:26px 20px}
+ .hero:after{background:linear-gradient(90deg,#04162bf7,#04162bbd 34%,#06132722 94%),linear-gradient(0deg,#031227f1,#00163800 68%)}
+ .hero .line{margin:19px 0 18px;gap:8px}
+ .hero .btn{padding-inline:14px;min-height:42px;font-size:14px;gap:5px}
+ .hero .btn .ic{width:16px}
+ .spotlight{position:static;margin-top:19px;padding:11px 14px;gap:12px;width:100%;background:linear-gradient(110deg,#122d48ed,#0c1d34ac)}
+ .spotlight .spotPlay{width:34px;height:34px}.spotlight strong{font-size:15px}
+ .spotlight small{font-size:11px;margin:0}.spotlight>.ic{display:block;margin-left:auto}
+ .title:has(.starLink){position:relative}
+ .title:has(.starLink) .starLink{position:absolute;right:0;top:0;font-size:13px;line-height:1.3;padding:7px 10px;gap:4px}
+ .filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .filters #rival,.filters #resetFilters{grid-row:2;grid-column:2;font-size:12px;justify-self:start;margin-left:5px}
+ .filters #resetFilters{justify-self:end}
+ .fixture,.tourPanel .fixture{grid-template-columns:minmax(0,1fr) 59px minmax(0,1fr);padding:12px 9px;gap:7px 4px}
+ .fixture .team,.tourPanel .team{font-size:13px}
+ .fixture .ic,.tourPanel .fixture .ic{width:17px;height:17px}
+ .fixture .time,.tourPanel .time{justify-content:flex-start;gap:7px;font-size:12px}
+ .time .verdict{font-size:11px;padding:2px 4px}
+ .fixture .maplabel{font-size:12px;white-space:nowrap;justify-self:end}
+ .fixture .maplabel b{font-size:12px;padding-right:6px;margin-right:3px}
+ .summary{font-size:13px;line-height:1.4;gap:6px}.summary b{font-size:14px}.summary small{font-size:11px}
+ .summary #matches+small{display:none}
+ .tabs small{font-size:11px}.tabs a{margin-right:3px}
+ .tourPanel .filters{display:flex;gap:11px}
+ .tourPanel .filters select,.outcomes{width:100%}
+ .outcomes button{flex:1;white-space:nowrap;padding-inline:7px;font-size:13px}
+ .outcomes b{margin-left:1px;font-size:12px}
+ .signal,.invitation,.enlist{padding:20px 17px;border-radius:14px;margin-bottom:18px}
+ .signal h1{font-size:47px;margin:10px 0}
+ .signal h1 span{font-size:20px;letter-spacing:0;margin:0}
+ .signal .eyebrow{font-size:10px;letter-spacing:.055em}
+ .signal .line,.enlist .line,.invitation .line{width:100%;gap:8px}
+ .signal .btn,.enlist .btn,.invitation .btn{padding:0 8px;flex:1;min-height:43px;font-size:14px}
+ .tourNumbers{font-size:14px;margin-bottom:18px}.tourNumbers b{font-size:24px}
+ .orbits{width:44%;right:-12%;top:32%}
+ .enlist h2,.invitation h2{font-size:18px}
+ .enlist p,.invitation p{font-size:13px}
+ .formats{gap:4px}
+ .formats button{font-size:clamp(11px,3.25vw,14px);min-height:58px;white-space:nowrap}
+ .formats small{font-size:11px}
+ .opponents{display:none}
+}
+@media(max-width:410px){
+ .hero .btn{padding-inline:11px;font-size:13px}
+ .hero .line{gap:6px}
+ .fixture .team,.tourPanel .fixture .team{font-size:12px}
+ .fixture .team svg{width:18px}
+ .team small{font-size:10px}
+ .signal .btn{font-size:13px;gap:4px;padding:0 4px}
+ .tabs a{font-size:15px}
+ .tourNumbers{word-spacing:0}
+}
+@media(max-width:359px){
+ .hero .eyebrow{gap:5px;letter-spacing:0}
+ .hero .starLink{padding-inline:5px}
+ .hero .btn{padding-inline:9px}
+ .hero .btn .ic{width:14px}
+ .fixture .team svg{display:none}
+ .signal h1{font-size:40px}.signal h1 span{font-size:17px}
+ .tabs a{font-size:14px}.tabs .line{gap:4px}
+ .tabs .more{font-size:12px;gap:3px}
+ .tabs .more svg{display:none}
+ .filters #rival,.filters #resetFilters{font-size:11px}
+ .fixture .maplabel{font-size:11px}
+ .fixture .maplabel b{font-size:11px;padding-right:3px;margin-right:3px}
+}
+@media(max-width:960px){
+ .studioLinks{display:flex;margin-bottom:13px;gap:10px}
+ .studioLinks button{flex:1;background:#e5edfa;color:#144caa;min-height:42px;border-radius:8px;display:flex;align-items:center;gap:8px;justify-content:center;font-weight:650}
+ .studio .config{gap:0 16px}
+ .setup #grid{max-height:none}
+ .studio .setup,.studio .join{scroll-margin-bottom:80px}
+}
+@media(max-width:740px){
+ .title:has(+.studioLinks){margin-bottom:10px;gap:5px}
+ .studio .config{display:block}
+ .config .slider{padding-block:9px 5px}
+ .config .slider p{margin:1px 0}
+ .config .slider:nth-last-child(2){border-bottom:1px solid var(--line);padding-bottom:5px}
+ .studio .join p{font-size:12px}
+ .scorebox #watchTrial{width:100%}
+ .results>section:nth-child(2){grid-row:1}
+ .results>#board{grid-row:2}
+ #filter{scroll-margin-block:90px}
+ .scorebox .record{margin:2px 0}
+ #board .duel{gap:6px}
+ .studio .setup input,.studio .setup select{font-size:16px}
+}
+@media(max-width:385px){
+ .studioLinks button{font-size:13px}
+ .duel .team{font-size:13px}
+ .duel .duelScore{font-size:12px}
+}

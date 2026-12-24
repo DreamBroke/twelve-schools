@@ -1,7 +1,8 @@
-import {createField} from './field.js?v=2'
-import {decode,boardFor} from './engine.js?v=3'
+import {decode,boardFor} from './engine.js?v=5'
 
 const paths={
+  share:'M9 15l6-6M8 11l-2 2a4 4 0 0 0 6 6l2-2M16 13l2-2a4 4 0 0 0-6-6l-2 2',
+  prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',advance:'M5 5l10 7-10 7zM19 5v14',
   back:'M20 12H4M11 5l-7 7 7 7',full:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
   exit:'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
   play:'M6 4l14 8-14 8Z',pause:'M6 4h3v16H6zM15 4h3v16h-3z',
@@ -31,59 +32,176 @@ export function captures(film,frames){
     return id==null?[]:[{at,t:Math.max(0,at-13),label:'破城',id}]
   })
 }
-function markers(film,frames,raids){
-  const groups=new Map(),events=[]
-  film.u.forEach(([,s,e],id)=>{
-    if(e>film.t)return
-    if(!groups.has(e))groups.set(e,[])
-    groups.get(e).push(id)
-  })
-  const losses=[...groups].sort((a,b)=>b[1].length-a[1].length)
-  if(losses.length){
-    const [at,ids]=losses[0],t=Math.max(0,at-13)
-    events.push({at,t,label:'交锋',id:ids.find(i=>film.u[i][1]<=t)})
+// Derive the live scoreboard and jump points from the same trajectory.
+// Deaths and razed bases are distinct. End-of-match settlements are not raids.
+export function report(film,frames){
+ const casualties=frames.map(()=>[0,0]),ids=new Map(),events=captures(film,frames)
+ for(const [id,[,born,end,side]] of film.u.entries()){
+  if(end>film.t)continue
+  casualties[end][side]++
+  if(!ids.has(end)||born<=end-13)ids.set(end,id)
+ }
+ const clashes=[...ids].map(([at,id])=>{
+  const t=Math.max(0,at-13)
+  return {at,t,id:film.u[id][1]<=t?id:undefined,label:'交锋',sum:casualties[at][0]+casualties[at][1]}
+ })
+ if(clashes.length){
+  const first=clashes.reduce((x,y)=>x.at<=y.at?x:y)
+  const peak=clashes.reduce((x,y)=>x.sum>=y.sum?x:y)
+  if(first!==peak&&peak.at-first.at>=18)events.push({...first,label:'首次战损'})
+  events.push(peak)
+ }
+ const rows=frames.map(({bases,turn})=>{
+  const alive=[0,0]
+  for(const [,side] of bases)alive[side]++
+  for(const i of [0,1])if(turn)casualties[turn][i]+=casualties[turn-1][i]
+  return {alive,lost:casualties[turn]}
+ })
+ return {rows,events:events.sort((a,b)=>a.at-b.at)}
+}
+const clock=n=>String(n).padStart(2,'0')
+const metrics=[['count','机甲'],['alive','基地'],['lost','战损']]
+function insight(events){
+ const matrix=metrics.map(([key,label])=>`<div class="vMetric" data-metric="${key}"><div><b></b><span>${label}</span><b></b></div><div class="vMeter"><i></i></div></div>`).join('')
+ return `<aside class="vReport" aria-label="实时战况">
+  <section class="vFacts"><h3><i></i>战况对比</h3>${matrix}</section>
+  <section class="vTrend"><h3>兵力走势<span>最近 160 回合</span></h3><canvas width="520" height="138" role="img" aria-label="双方机甲数随回合变化"></canvas></section>
+  <section class="vMoments"><h3>关键回合<span>点击回看</span></h3><div>${events.map((e,i)=>`<button data-jump="${i}" title="从第 ${e.t} 回合开始看"><b>${clock(e.at)}</b><i></i><span>${e.label}${e.label==='破城'?' · '+e.id+' 号':' · '+e.sum+' 台'}</span>${svg('play')}</button>`).join('')||'<small>本局没有交锋或破城</small>'}</div></section>
+  <div class="vFog" hidden>单方视野已开启<br>切回全图查看双方数据</div>
+ </aside>`
+}
+function plot(g,frames,n){
+ const {width:w,height:h}=g.canvas
+ g.clearRect(0,0,w,h)
+ const start=Math.max(0,n-160),span=Math.max(30,n-start)
+ let max=10
+ for(let j=start;j<=n;j++)max=Math.max(max,...frames[j].count)
+ for(const i of [0,1]){
+  g.beginPath();g.strokeStyle=i?'#ff8b81':'#59cdff';g.lineWidth=3.5;g.lineJoin='round'
+  let x,y
+  for(let j=start;j<=n;j++){
+   x=7+(w-14)*(j-start)/span;y=h-9-(h-19)*frames[j].count[i]/max
+   if(j===start)g.moveTo(x,y);else g.lineTo(x,y)
   }
-  if(raids.length)events.push(raids[0])
-  return events.sort((a,b)=>a.at-b.at)
+  g.stroke();g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fillStyle=g.strokeStyle;g.fill()
+ }
 }
 
-export function viewer({root,film,map,teams,title,back,turn=0,team}){
-  const frames=decode(film,map),board=boardFor(map),T=film.t,raids=captures(film,frames),events=markers(film,frames,raids)
-  const $=s=>root.querySelector(s)
-  const limit=t=>Math.max(0,Math.min(T,t))
-  const [a,b]=film.s
-  const winner=a===b?'双方战平':(a>b?'蓝方':'红方')+'获胜'
-  const squad=i=>'<div class="vSide vS'+i+'"><div class="vName">'+team(teams[i])+'</div><small></small></div>'
-  root.innerHTML='<div class="vTop"><div class="vTitle">'+btn('back','返回')+'<span></span></div>'+
-    '<div class="vMatch">'+squad(0)+'<div class="vScore" title="保有基地各 1 分，拆除敌方基地各 2 分"><b></b><span>:</span><b></b></div>'+squad(1)+'</div>'+
-    '<div class="vTools">'+btn('help','回放说明')+btn('full','全屏')+'</div></div>'+
-    '<div class="vStage"><canvas role="img" aria-label="机甲对战地图，点选机甲跟拍，拖动平移，双指或滚轮缩放"></canvas>'+
-    '<div class="vZoom">'+btn('more','放大')+btn('less','缩小')+btn('reset','全局复位')+'</div>'+
-    '<div class="vFinish" hidden><button type="button" data-v="close" aria-label="收起结算">'+svg('close')+'</button><div class="vEyebrow">第 '+T+' 回合 · 终局</div>'+
-    '<div class="vFinal"><b>'+a+'</b> <strong>'+winner+'</strong> <b>'+b+'</b></div>'+
-    '<div class="vReason">'+ending[codes[film.why]??(typeof film.why==='number'?film.why:0)]+'。</div>'+
-    '<div class="vFinalTools">'+btn('replay','重新播放','重看')+'<button type="button" data-v="return">返回赛场</button></div></div>'+
-    '<div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">'+svg('close')+'</button>'+
-    '<strong>怎么看这场比赛</strong><p>圆环标出基地，金色是矿点。保住一座基地得 1 分，拆掉敌方一座基地得 2 分。击毁机甲不直接得分。</p>'+
-    '<p>点机甲跟拍，拖动画面平移，右键拖动旋转，双指或滚轮缩放，双击复位。单方视野下隐藏比分和对手兵力，切回全图可查看结果。</p>'+
-    '<p>空格暂停或播放，方向键逐帧，时间轴标出关键回合。</p></div></div>'+
-    '<div class="vBottom"><div class="vTimeline"><span class="vCounter"><strong>0</strong> / '+T+' 回合</span><div class="vTrack">'+
-    '<input type="range" aria-label="回合进度" min="0" step="1" max="'+T+'" value="0"><div class="vTicks"></div></div></div>'+
-    '<div class="vControls"><div class="vCameras"><div class="vTabs" role="group" aria-label="战场视野">'+
-    ['全图','蓝方','红方'].map((n,i)=>'<button type="button" data-view="'+(i-1)+'" aria-label="'+(i?n+'视野':'全知视角')+'">'+n+'</button>').join('')+
-    '</div>'+btn('follow','跟拍机甲','<span>跟拍</span>')+'</div><div class="vRun">'+btn('first','回到开局')+btn('left','上一回合')+btn('pause','暂停')+btn('right','下一回合')+btn('last','跳至终局')+
-    '<select aria-label="播放速度">'+[.25,.5,1,2,4,8].map(v=>'<option value="'+v+'" '+(v===1?'selected':'')+'>'+v+'×</option>').join('')+'</select></div>'+
-    '<div class="vJump">'+events.map((e,i)=>'<button type="button" data-jump="'+i+'" title="前往第 '+e.at+' 回合前">'+svg('flag')+e.label+' <b>'+e.at+'</b></button>').join('')+'</div></div></div>'
+export function viewer({root,film,map,teams,title,back,turn=0,team,names,goTo,number,series,share,createRadar}){
+ const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
+ const $=s=>root.querySelector(s)
+ const limit=t=>Math.max(0,Math.min(T,t))
+ const [a,b]=film.s
+ const winner=a===b?'双方战平':names[teams[a>b?0:1]]+'获胜'
+ const squad=i=>`<div class="vSide vS${i}"><div class="vName">${team(teams[i])}</div><small></small></div>`
+ const zoomButtons=btn('more','放大')+btn('less','缩小')+btn('reset','全局复位')
+ const adjacent=series>1?`<div class="vSeries">${btn('prev','上一局')}<span>第 ${clock(number)} 局</span>${btn('next','下一局')}</div>`:''
+ const shortcuts=['交锋','破城'].map(label=>events.find(e=>e.label===label)).filter(Boolean)
+ root.innerHTML=`<div class="vTop"><div class="vTitle">${btn('back','返回')}<span></span></div>
+ <div class="vMatch">${squad(0)}<div class="vScore" title="保有基地各 1 分，拆除敌方基地各 2 分"><b></b><span>:</span><b></b></div>${squad(1)}</div>
+ <div class="vTools">${share?btn('share','复制当前回合链接'):''}${btn('help','回放说明')}${btn('full','全屏')}</div></div>
+ <div class="vBody${board.cols>board.rows*2?' longMap':''}">
+ <div class="vBattle">
+  <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地<i></i>矿点</span><div class="vTabs vStyle" role="group" aria-label="画面模式"><button data-mode="map" aria-pressed="true">战术图</button><button data-mode="3d" aria-pressed="false">3D</button></div></div>
+  <div class="vStage"><canvas role="img" aria-label="机甲对战地图，点选机甲跟拍，拖动平移，双指或滚轮缩放"></canvas>
+   <div class="vZoom">${zoomButtons}</div>
+   <div class="vNotice" role="status" hidden></div></div>
+ </div>
+ ${insight(events)}
+ <div class="vFinish" hidden><button type="button" data-v="close" aria-label="收起结算">${svg('close')}</button><div class="vEyebrow">第 ${T} 回合 · 终局</div>
+ <div class="vFinal"><b>${a}</b> <strong>${winner}</strong> <b>${b}</b></div>
+ <div class="vReason">${ending[codes[film.why]??(typeof film.why==='number'?film.why:0)]||ending[0]}。</div>
+ <div class="vFinalTools">${btn('replay','重新播放','重看')}${number<series?btn('advance','播放下一局','下一局'):'<button type="button" data-v="return">返回列表</button>'}</div></div>
+ <div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">${svg('close')}</button>
+ <strong>怎么看这场比赛</strong><p>蓝红两队争夺金色矿点。保有一座基地得 1 分，拆掉敌方一座得 2 分。机甲战损不直接计分。</p>
+ <p>点机甲跟拍，拖动平移，双指或滚轮缩放，双击复位。3D 模式下右键拖动旋转。切换单方视野，只看该队能看到的战场。</p>
+ <p>空格播放或暂停，方向键逐回合查看。时间轴的标记可跳到交锋和破城前。</p></div></div>
+ <div class="vBottom"><div class="vTimeline"><span class="vCounter"><strong>0</strong> / ${T} 回合</span><div class="vTrack">
+ <input type="range" aria-label="回合进度" min="0" step="1" max="${T}" value="0"><div class="vTicks"></div></div></div>
+ <div class="vControls"><div class="vCameras"><div class="vTabs" role="group" aria-label="战场视野">
+ ${['全图','蓝方','红方'].map((n,i)=>`<button type="button" data-view="${i-1}" aria-label="${i?n+'视野':'全知视角'}">${n}</button>`).join('')}
+ </div>${btn('follow','跟拍机甲','<span>跟拍</span>')}<div class="vSmallZoom">${zoomButtons}</div></div>
+ <div class="vRun">${btn('first','回到开局')}${btn('left','上一回合')}${btn('pause','暂停')}${btn('right','下一回合')}${btn('last','跳至终局')}
+ <select aria-label="播放速度">${[.25,.5,1,2,4,8].map(v=>`<option value="${v}" ${v===1?'selected':''}>${v}×</option>`).join('')}</select></div>
+ <div class="vJump">${shortcuts.map(e=>`<button type="button" data-jump="${events.indexOf(e)}" title="前往第 ${e.at} 回合前">${svg('flag')}${e.label} <b>${e.at}</b></button>`).join('')}</div></div></div>`
   $('.vTitle span').textContent=title
-  const canvas=$('canvas'),range=$('.vTimeline input'),speed=$('.vRun select')
+  let canvas=$('.vStage canvas')
+  const range=$('.vTimeline input'),speed=$('.vRun select')
   const help=$('.vHelp'),finish=$('.vFinish'),counter=$('.vCounter strong'),follow=$('[data-v=follow]')
   const sides=[$('.vS0 small'),$('.vS1 small')],scores=[...root.querySelectorAll('.vScore b')]
   const full=$('[data-v=full]'),play=$('[data-v=pause]'),tabs=[...root.querySelectorAll('[data-view]')]
   const ticks=$('.vTicks'),jumps=$('.vJump')
-  ticks.innerHTML=events.map(e=>'<i style="left:'+100*e.at/Math.max(1,T)+'%"></i>').join('')
+  ticks.innerHTML=events.map((e,i)=>'<button data-jump="'+i+'" aria-label="跳转到第 '+e.at+' 回合前" style="left:'+100*e.at/Math.max(1,T)+'%"></button>').join('')
   let t=limit(Number(turn)||0),view=-1,playing=t<T,disposed=false,raf=0,prev=0
   let lastTurn=-1,lastCam=-2,hideEnd=false
-  const field=createField(canvas,board,draw,film)
+  let field=createRadar(canvas,board,draw,film),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
+  const compact=matchMedia('(max-height:500px)')
+  const graph=$('.vTrend canvas').getContext('2d'),panel=$('.vReport'),fog=$('.vFog')
+  const moments=[...root.querySelectorAll('.vMoments button')]
+  const values=metrics.map(([key])=>{
+    const row=$('[data-metric='+key+']')
+    return {key,numbers:row.querySelectorAll('b'),meter:row.querySelector('i')}
+  })
+  const notice=$('.vNotice'),styles=[...root.querySelectorAll('[data-mode]')]
+  if(series>1){
+    $('[data-v=prev]').disabled=number<=1
+    $('[data-v=next]').disabled=number>=series
+  }
+  function notify(text,limit=2400){
+    clearTimeout(notifyTimer)
+    notice.textContent=text;notice.hidden=!text
+    if(limit)notifyTimer=setTimeout(()=>notice.hidden=true,limit)
+  }
+  function facts(n,f){
+    if(view>=0)return
+    for(const {key,numbers,meter} of values){
+      const pair=key==='count'?f.count:rows[n][key]
+      for(const i of [0,1])numbers[i].textContent=pair[i]
+      const all=pair[0]+pair[1]
+      meter.style.width=(all?pair[0]*100/all:50)+'%'
+      meter.parentElement.classList.toggle('vNone',all===0)
+    }
+    if(!compact.matches)plot(graph,frames,n)
+    moments.forEach((b,i)=>b.classList.toggle('passed',events[i].at<=n))
+  }
+  async function switchMode(next,save=true){
+    const token=++switchId
+    const paint=()=>styles.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===engine)))
+    if(save)try{sessionStorage.setItem('league-camera',next)}catch{}
+    styles[1].textContent='3D'
+    notify('')
+    if(engine===next){paint();return}
+    let make=createRadar
+    if(next==='3d'){
+      styles[1].textContent='载入中'
+      notify('正在载入 3D 赛场，战术图可继续操作',0)
+      try{make=(await import('./field.js?v=3')).createField}
+      catch{
+        if(!disposed&&token===switchId){styles[1].textContent='3D';notify('3D 载入失败，仍可使用战术图')}
+        return
+      }
+    }
+    if(disposed||token!==switchId)return
+    styles[1].textContent='3D'
+    const target=field.getFollow(),fresh=canvas.cloneNode(false)
+    fresh.removeAttribute('width');fresh.removeAttribute('height')
+    const layout=mode=>$('.vBody').classList.toggle('longMap',mode==='map'&&board.cols>board.rows*2)
+    layout(next)
+    canvas.after(fresh)
+    let replacement
+    try{
+      replacement=make(fresh,board,draw,film)
+      const n=Math.floor(t)
+      replacement.draw(frames[n],frames[n+1],t-n,view)
+      if(target>=0)replacement.follow(target)
+      else if(replacement.getFollow()>=0)replacement.reset()
+    }catch{
+      replacement?.destroy();fresh.remove();layout(engine);notify('切换画面失败，请重试');return
+    }
+    field.destroy();canvas.remove()
+    field=replacement;canvas=fresh;engine=next
+    paint();notify('');prev=0;draw()
+  }
   function icon(el,name,label){
     el.innerHTML=svg(name);el.title=label;el.setAttribute('aria-label',label)
   }
@@ -108,6 +226,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
         scores[i].textContent=view===-1?f.score[i]:'–'
         sides[i].textContent=(i?'红方':'蓝方')+' · '+(view===-1||i===view?f.count[i]+' 台机甲':'兵力隐藏')
       }
+      facts(n,f)
       range.value=n;counter.textContent=n
       range.style.setProperty('--played',(100*n/Math.max(1,T))+'%')
     }
@@ -116,6 +235,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
   function loop(now){
     raf=0
     if(disposed||!playing)return
+    if(prev&&now-prev<14){raf=requestAnimationFrame(loop);return}
     if(prev)t=limit(t+Math.min(125,now-prev)*Number(speed.value)/160)
     prev=now
     draw()
@@ -129,6 +249,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
     mode()
   }
   function seek(p,go=false){
+    if(seekFrame){cancelAnimationFrame(seekFrame);seekFrame=0}
     t=limit(p);help.hidden=true;hideEnd=false;draw();run(go)
   }
   function camera(v){
@@ -136,6 +257,7 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
     field.reset()
     tabs.forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.view===v)))
     ticks.hidden=jumps.hidden=v!==-1
+    fog.hidden=v===-1;panel.classList.toggle("scoped",v!==-1)
     draw()
   }
   function toggle(){
@@ -147,7 +269,14 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
     icon(full,document.fullscreenElement?'exit':'full',document.fullscreenElement?'退出全屏':'全屏')
   }
   const actions={
-    back,return:back,pause:toggle,replay:toggle,first:()=>{field.reset();seek(0)},
+    back,return:back,prev:()=>goTo(number-2),next:()=>goTo(number),advance:()=>goTo(number),
+    share:async()=>{
+      const link=new URL(location.href)
+      link.hash=share+'/'+Math.floor(t)
+      try{await navigator.clipboard.writeText(link.href);notify('已复制第 '+link.hash.split('/').at(-1)+' 回合的链接')}
+      catch{history.replaceState(null,'',link);notify('已定位到当前回合，可复制地址栏链接')}
+    },
+    pause:toggle,replay:toggle,first:()=>{field.reset();seek(0)},
     left:()=>seek(Math.ceil(t)-1),right:()=>seek(Math.floor(t)+1),last:()=>seek(T),
     more:()=>field.zoom(1.55),less:()=>field.zoom(1/1.55),reset:()=>field.reset(),
     close:()=>{hideEnd=true;draw()},hide:()=>{help.hidden=true;draw()},
@@ -163,9 +292,11 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
   function press(e){
     const el=e.target.closest('button')
     if(!el)return
-    const {v,jump,view:side}=el.dataset
+    const {v,jump,view:side,mode}=el.dataset
+    if(mode){switchMode(mode);return}
     if(side!==undefined)camera(Number(side))
     else if(jump!==undefined){
+      if(view!==-1)return
       const mark=events[Number(jump)]
       field.reset();seek(mark.t,true)
       if(mark.id!=null)field.follow(mark.id)
@@ -175,26 +306,38 @@ export function viewer({root,film,map,teams,title,back,turn=0,team}){
     if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('select,input,textarea'))return
     if(e.key==='Escape'&&!help.hidden){actions.hide();return}
     if(e.code==='Space'&&e.target.closest?.('button'))return
+    if(e.code==='Escape'&&!finish.hidden){actions.close();return}
     const fn={Space:toggle,ArrowLeft:actions.left,ArrowRight:actions.right,Home:actions.first,End:actions.last,KeyF:actions.full}[e.code]
     if(fn){e.preventDefault();fn()}
   }
   function visibility(){if(document.hidden)run(false)}
-  range.oninput=()=>seek(Number(range.value))
+  // Coalesce fast scrubs. Paused controls and the expensive renderer should
+  // never build several frames between successive screen refreshes.
+  range.oninput=()=>{
+    if(playing)run(false)
+    pendingTurn=Number(range.value)
+    if(!seekFrame)seekFrame=requestAnimationFrame(()=>{seekFrame=0;seek(pendingTurn)})
+  }
   root.addEventListener('click',press)
   document.addEventListener('keydown',key)
   document.addEventListener('fullscreenchange',fullscreen)
   document.addEventListener('visibilitychange',visibility)
   camera(-1);fullscreen()
-  const highlight=raids.find(e=>t>0&&e.at>t&&e.at-t<=24&&film.u[e.id][1]<=t)
+  const highlight=events.find(e=>e.label==='破城'&&t>0&&e.at>t&&e.at-t<=24&&film.u[e.id][1]<=t)
   if(highlight){
     speed.value='0.5'
     field.follow(highlight.id)
     draw()
   }
+  let preference
+  try{preference=sessionStorage.getItem('league-camera')}catch{}
+  if(preference==='3d'||(!preference&&highlight))switchMode('3d',false)
   run(playing)
   return ()=>{
     disposed=true
     if(raf)cancelAnimationFrame(raf)
+    clearTimeout(notifyTimer)
+    if(seekFrame)cancelAnimationFrame(seekFrame)
     field.destroy()
     if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
     root.removeEventListener('click',press)

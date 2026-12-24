@@ -1,125 +1,166 @@
-import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validResult,validGame,validReplay} from './ui.js?v=8'
-import {fixtures,standings} from './engine.js?v=5'
-import {active,begin,getSession,getFilm} from './store.js?v=8'
-import {studio,scorecard} from './enter.js?v=8'
+import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validGame,validReplay,download} from './ui.js?v=9'
+import {standings,invitationalTable} from './engine.js?v=5'
+import {games,league,astra,maps,kit,fixture,recording,tourRows} from './replays.js?v=9'
 
 const items=[['home','首页'],['watch','观赛厅'],['coach','当教练'],['code','写程序'],['stats','战绩']]
-const nav=$('nav'),games=fixtures()
+const nav=$('nav')
 nav.innerHTML=items.map(([id,label])=>`<a href="#${id}" data-key="${id}">${icon(id)}${label}</a>`).join('')
 $('.rules').innerHTML=icon('book')+'赛题规则'
-let cache
-async function load(path,raw=false){
- const r=await fetch('./'+path,{cache:'no-cache'})
- if(!r.ok)throw Error('资源载入失败，请检查网络后重试')
- return raw?r.arrayBuffer():r.json()
-}
-async function fileJSON(path,digest){
- const bytes=await load(path+'?v='+digest,true)
- const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')
- if(sum!==digest)throw Error('比赛版本正在更新，请稍后刷新重试')
- return JSON.parse(new TextDecoder().decode(bytes))
-}
-function validScores(rows,count){
- return Array.isArray(rows)&&rows.length===count&&rows.every(r=>Array.isArray(r)&&r.length===3&&validResult([r[0],r[1]],r[2]))
-}
-let astraData
-function loadAstra(build){
- if(!astraData)astraData=load('astra.json?v='+build).then(data=>{
-  if(data.build!==build||!validScores(data.stats,288))throw Error('邀请赛数据正在更新，请稍后刷新重试')
-  return data.stats
- }).catch(e=>{astraData=null;throw e})
- return astraData
-}
-async function league(){
- if(!cache)cache=Promise.all([load('maps.json?v=3',true),load('cup.json?v=5')]).then(async([dataBytes,meta])=>{
-  const cup=await fileJSON('season.json',meta.season)
-  if(!validScores(cup,games.length))throw Error('校际赛程数据不完整')
-  return {dataBytes,maps:JSON.parse(new TextDecoder().decode(dataBytes)),cup,build:meta.build,digests:meta.digests,loadAstra:()=>loadAstra(meta.build)}
- }).catch(e=>{cache=null;throw e})
- return cache
-}
 const more=(url,label)=>`<a class="more" href="#${url}">${label} ${icon('arrow')}</a>`
+const invited=()=>{try{return localStorage.getItem('univ13-invited')==='true'}catch{return false}}
+function reveal(){
+ try{localStorage.setItem('univ13-invited','true')}catch{}
+}
+const access=()=>invited()?'<a class="starLink" href="#astra"><span aria-hidden="true">✦</span> Astra 邀请赛</a>':''
 function home(d){
  const board=standings(d.cup),top=board.slice(0,5),rank=board.find(t=>t.i===0).rank
  const highlights=[
-  [186,520,'12 台机甲，能赢 19 台吗？','第 531 回合，陈默兵力落后，双方仍是 3 比 3'],
-  [22,84,'一台机甲，连拆三座基地','陈默先丢一座基地，49 号从第 88 回合开始反击'],
-  [23,61,'换边后，北华怎么打？','还是这张图。北华的 24 号离第一座基地只差 11 回合']
+  [22,84,'一台机甲，连拆三座基地','陈默先丢一座基地，49 号从第 88 回合开始反击',1],
+  [23,61,'换边后，北华怎么打？','同一张图，北华 24 号离第一座基地只差 11 回合',2],
+  [186,520,'12 台机甲，能赢 19 台吗？','第 531 回合，陈默兵力落后，双方仍是 3 比 3',0]
  ]
  root.innerHTML=`<section class="hero"><div class="bound heroBody">
- <div class="eyebrow"><i></i><button id="year">2013</button> /　高校机甲邀请赛</div>
+ <div class="eyebrow"><i></i><button id="year">2013</button> / 高校机甲邀请赛${access()}</div>
  <h1>十二校联赛</h1>
  <p>${names[top[0].i]}夺冠，陈默第${['一','二','三'][rank-1]||rank}。<br>如果你带队参赛，能排第几？</p>
- <div class="line"><a href="#coach" class="btn primary">${icon('coach')}当教练</a><a href="#code" class="btn glass">${icon('code')}写程序参赛</a></div>
- <div class="metrics"><b>12</b> 校队 <i></i><b>1,584</b> 对局<i></i><b>${d.cup.reduce((t,r)=>t+r[2],0).toLocaleString('en-US')}</b> 回合</div>
+ <div class="line"><a href="#watch" class="btn primary">${icon('play')}看比赛</a><a href="#coach" class="btn glass">${icon('coach')}当教练</a><a href="#code" class="btn glass">${icon('code')}写程序</a></div>
+ <div class="metrics"><b>12</b> 校队<i></i><b>1,584</b> 对局<i></i><b>${d.cup.reduce((t,r)=>t+r[2],0).toLocaleString('en-US')}</b> 回合</div>
+ <a class="spotlight" href="#film/8/197"><span class="spotPlay">${icon('play')}</span><div><small>焦点对局　/　第 09 局</small><strong>北华梦之队 <em>VS</em> 敢平推</strong></div>${icon('arrow')}</a>
  </div></section>
  <div class="bound sections">
  <section>${head('名场面',more('watch','全部录像'))}
- <div class="highlights">${highlights.map(([i,t,h,p],j)=>`<a class="feature panel" href="#film/${i}/${t}"><div class="featureArt shot${j}"><span>0${j+1}</span>${icon('play')}</div><div><small>${schools[games[i].teams[0]].split(' ')[0]}　<span>VS</span>　${schools[games[i].teams[1]].split(' ')[0]}</small><h3>${h}</h3><p>${p}</p></div></a>`).join('')}</div></section>
- <section>${head('联赛积分榜',more('watch/board','完整排名'))}${table(top,true)}</section></div>
- <div class="bound band spread"><div><h2>指挥第十三支战队</h2><p>不用写代码也能上场。调好采矿、进攻、守家和集结偏好，每所学校各打 24 局。</p></div><a class="btn" href="#coach">设置战术 ${icon('arrow')}</a></div>`
+ <div class="highlights">${highlights.map(([i,t,h,p,shot],j)=>`<a class="feature panel" href="#film/${i}/${t}"><div class="featureArt shot${shot}"><span>0${j+1}</span>${icon('play')}</div><div><small>${schools[games[i].teams[0]].split(' ')[0]}　<span>VS</span>　${schools[games[i].teams[1]].split(' ')[0]}</small><h3>${h}</h3><p>${p}</p></div></a>`).join('')}</div></section>
+ <section>${head('联赛积分榜',more('watch/board','完整排名'))}${table(top,true,false,i=>'watch/'+i)}</section></div>
+ <div class="bound band spread"><div><h2>指挥第十三支战队</h2><p>调好采矿、进攻、守家和集结偏好，每所学校各打 24 局。</p></div><div class="line"><a class="btn" href="#coach">设置战术 ${icon('arrow')}</a></div></div>`
  let signals=0
- $('#year').onclick=()=>{if(++signals===3)location.hash='astra';else toast(signals===1?'收到一段来自未来的信号　· ○ ○':'正在接通　· · ○')}
+ $('#year').onclick=()=>{if(++signals===3){$('#toast').hidden=true;location.hash='astra'}else toast(signals===1?'收到一段来自未来的信号　· ○ ○':'正在接通　· · ○')}
 }
-function special(d){
- try{localStorage.setItem('univ13-invited','true')}catch{}
+function pager(page,pages,count,draw){
+ const box=$('#pages')
+ box.innerHTML=pages<=1?'':`<button class="btn light" id="prev" ${page<=1?'disabled':''}>上一页</button><span>共 ${count} 局　${page} / ${pages}</span><button class="btn light" id="next" ${page===pages?'disabled':''}>下一页</button>`
+ if(pages<=1)return
+ const move=n=>{draw(n);$('.matchTools').scrollIntoView({block:'start'})}
+ $('#prev').onclick=()=>move(page-1)
+ $('#next').onclick=()=>move(page+1)
+}
+function tabs(url,rank,extra,season='联赛'){
+ return `<div class="spread tabs"><div class="line"><a href="#${url}" class="${rank?'':'on'}">对局录像</a><a href="#${url}/board" class="${rank?'on':''}">${season}积分榜</a></div>${extra}</div>`
+}
+const onePage=24
+function matchRow({teams:[x,y],map,slot,path},[l,r,t],outcome){
+ const tag=outcome==null?'':`<span title="Astra ${['负','平','胜'][1+outcome]}" class="verdict v${outcome}">${['负','平','胜'][1+outcome]}</span>`
+ return `<a class="fixture" href="#${path}"><span class="maplabel"><b>${pad(slot+1)}局</b> ${mapName(map)}</span>${team(x,true)}<strong><span class="blue">${l}</span> : <span class="red">${r}</span></strong>${team(y,true)}<span class="time">${t} 回合${tag}</span>${icon('play')}</a>`
+}
+const countLabel=rows=>[1,0,-1].map((n,i)=>`<b>${rows.filter(r=>r.outcome===n).length}</b> ${['胜','平','负'][i]}`).join('　')
+function special(d,x,args){
+ reveal()
+ const rank=args[0]==='board',stand=standings(d.cup),order=stand.map(t=>t.i)
+ const rows=tourRows(x.stats,order),board=invitationalTable(d.cup,x.stats)
+ const byTeam=order.map(i=>[i,rows.filter(r=>r.school===i)])
  root.innerHTML=`<section class="signal">
  <svg class="orbits" aria-hidden="true" viewBox="0 0 400 400" fill="none" stroke="currentColor"><g transform="translate(200 200)">
  ${[70,109,142,176].map((r,j)=>`<circle r="${r}" opacity=".38"/><circle cx="${r}" r="${j===1?6:3}" transform="rotate(${32-137*j})" fill="currentColor"/>`).join('')}
  <ellipse rx="197" ry="56" transform="rotate(-36)" opacity=".58"/>
  <path fill="white" d="M0 -92 Q6 -6 78 0 Q6 6 0 92 Q-6 6 -78 0 Q-6 -6 0 -92Z"/></g></svg>
- <div class="eyebrow"><i></i> 隐藏挑战　/　赛后邀请赛</div>
- <h1>Astra</h1><h2>“让我也打一次十二校联赛？”</h2>
- <p>让 Astra 和十二所学校各打 24 局。所有对局都在你的设备上运行，结束后查看 13 队排名。</p>
- <div class="line"><button class="btn primary" id="tour">${icon('play')}Astra 挑战十二校</button><span class="tourTotal">288 局 · 含回放</span></div>
+ <div class="eyebrow"><i></i> 赛后邀请赛　/　独立计分</div>
+ <h1>Astra <span>挑战十二校</span></h1>
+ <div class="tourNumbers">${countLabel(rows)}</div>
+ <div class="line"><a class="btn primary" href="#star/1/24">${icon('play')}看北华第 24 局</a><button class="btn glass" id="enroll" aria-expanded="false" aria-controls="entry">${icon('cup')}我要挑战</button><span class="tourTotal">288 局录像 · 即点即看</span></div>
  </section>
- <section class="panel enlist"><div><h2>加入挑战，和 13 支队伍交手</h2><p>上传一个 .js 文件或设置战术，一次打完十二校和 Astra 的 312 局，看看你在 14 队里排第几。</p></div>
- <div class="line"><a class="btn" href="#code/all">${icon('code')}上传程序挑战 13 队</a><a class="btn light" href="#coach/all">${icon('coach')}带队挑战</a></div></section>
- <section class="panel faceoff"><div><h2>单独挑战 Astra</h2><p>选一支校队，或用<a class="inlineLink" href="#code/astra">自己的程序</a>、<a class="inlineLink" href="#coach/astra">教练战术</a>迎战。12 张图换边打完 24 局，胜场多的一方获胜。</p></div>
- <div class="line"><select id="challenger" aria-label="选择挑战者">${options(choices,1)}</select><button class="btn" id="fight">${icon('play')}开始对决</button></div></section>
- <p class="note">已经打完个人联赛？打开<a class="more" href="#stats">我的战绩</a>，就能用那一届的战术或程序直接应战。</p>`
- const duel=$('#fight'),tour=$('#tour')
- const launch=async kind=>{
-  duel.disabled=tour.disabled=true
-  try{
-   const id=await begin({config:{kind,label:names[kind]},boss:kind!==14,tour:kind===14,...d})
-   if(tour.isConnected)location.hash='stats/'+id
-  }catch(e){toast(e.message);duel.disabled=tour.disabled=false}
+ <section id="entry" class="panel enlist" hidden>
+ <div><h2>单挑 Astra</h2><p>12 张正式地图，换边交手 24 局。</p>
+ <div class="line"><a class="btn" href="#coach/astra">当教练</a><a class="btn light" href="#code/astra">用我的程序</a></div></div>
+ <div><h2>挑战十二校和 Astra</h2><p>打完 312 局，查看你在 14 支队伍里的排名。</p>
+ <div class="line"><a class="btn" href="#coach/all">带队挑战</a><a class="btn light" href="#code/all">写程序参赛</a></div></div>
+ <small>你的程序和战术只在本机运行。已经完赛？从<a class="inlineLink" href="#stats">我的战绩</a>继续挑战。</small></section>
+ ${tabs('astra',rank,'<button id="export" class="more">'+icon('save')+'导出战绩</button>','邀请赛')}
+ <div class="tourGrid"><aside class="panel opponents">${head('对手','<small>Astra 胜 / 平 / 负</small>')}
+ ${[[-1,rows],...byTeam].map(([i,set])=>`<button class="duel spread" data-school="${i}">${i===-1?'<strong>全部校队</strong>':team(i)}<span>${[1,0,-1].map(n=>'<b>'+set.filter(g=>g.outcome===n).length+'</b>').join(' / ')}</span></button>`).join('')}</aside>
+ <section class="tourPanel">${rank?'<p class="summary">十二校 1,584 局 + Astra 288 局，每队 288 局。<a class="inlineLink" href="#watch/board">查看常规榜</a></p>'+table(board,false,14,i=>'astra/'+(i===14?-1:i)) :
+ `<div class="matchTools"><div class="filters">
+ <h2 id="pairTitle"></h2><select id="school" aria-label="选择对手">${options([[-1,'全部校队'],...order.map(i=>choices[i])],args[0]??-1)}</select>
+ <div class="outcomes" role="group" aria-label="按 Astra 赛果筛选"></div></div>
+ <div class="spread summary"><span id="opponent"></span><small>Astra 视角 · 蓝方在左</small></div></div>
+ <div class="panel fixtures"></div><div id="pages" class="spread"></div>`}</section></div>`
+ $('#enroll').onclick=e=>{
+  const box=$('#entry');box.hidden=!box.hidden
+  e.currentTarget.setAttribute('aria-expanded',String(!box.hidden))
+  if(!box.hidden)box.scrollIntoView({block:'nearest'})
  }
- duel.onclick=()=>launch(+$('#challenger').value)
- tour.onclick=()=>launch(14)
+ $('#export').onclick=()=>{
+  const data=rows.map(g=>[names[g.school],g.slot+1,mapName(g.map),g.seed,...g.teams.map(i=>names[i]),...g.score,g.turn,['负','平','胜'][1+g.outcome]].join(','))
+  download('astra-288.csv','\ufeff对手,对阵局号,地图,种子,蓝方,红方,蓝方分数,红方分数,回合数,Astra 赛果\r\n'+data.join('\r\n'))
+ }
+ const buttons=[...document.querySelectorAll('[data-school]')]
+ let result=['win','draw','loss'].includes(args[1])?args[1]:'all'
+ const outcomes=[['all','全部'],['win','胜',1],['draw','平',0],['loss','负',-1]]
+ function draw(n=1){
+  const school=+$('#school').value
+  const selected=school<0?rows:rows.filter(g=>g.school===school)
+  for(const b of buttons)b.setAttribute('aria-pressed',String(+b.dataset.school===school))
+  const byResult=key=>key==='all'?selected:selected.filter(g=>g.outcome===outcomes.find(v=>v[0]===key)[2])
+  const filtered=byResult(result),pages=Math.max(1,Math.ceil(filtered.length/onePage)),page=Math.min(pages,Math.max(1,+n||1))|0
+  history.replaceState(history.state,'',`#astra/${school}/${result}/${page}`)
+  $('#pairTitle').textContent=school<0?'全部对局':'对阵 '+names[school]
+  $('#opponent').textContent=(result==='all'?'共 ':'Astra '+outcomes.find(v=>v[0]===result)[1]+' · ')+filtered.length+' 局'
+  $('.outcomes').innerHTML=outcomes.map(([key,label])=>`<button data-result="${key}" aria-pressed="${key===result}">${label} <b>${byResult(key).length}</b></button>`).join('')
+  $('.fixtures').innerHTML=filtered.slice((page-1)*onePage,page*onePage).map(g=>matchRow(g,[...g.score,g.turn],g.outcome)).join('')||'<div class="empty">这组对局没有匹配的赛果。<button class="more" id="clearResults">看这组全部录像</button></div>'
+  if($('#clearResults'))$('#clearResults').onclick=()=>{result='all';draw()}
+  pager(page,pages,filtered.length,draw)
+ }
+ for(const b of buttons)b.onclick=()=>{
+  if(rank){location.hash='astra/'+b.dataset.school;return}
+  $('#school').value=b.dataset.school;result='all';draw()
+  $('.matchTools').scrollIntoView({block:'nearest'})
+ }
+ if(rank)return
+ $('#school').onchange=()=>{result='all';draw()}
+ $('.outcomes').onclick=e=>{
+  const b=e.target.closest('button')
+  if(b){result=b.dataset.result;draw();$('.outcomes [aria-pressed=true]').focus({preventScroll:true})}
+ }
+ draw(args[2])
 }
 function watch(d,args){
  const q=['old','new'].includes(args[0])?args.slice(1):args
- const rank=q[0]==='board',base=d.cup,url='watch',path='film'
- const stats=standings(base)
- root.innerHTML=title('观赛厅','1,584 局实战录像。每队 264 局，胜积 1 分，平积 0.5 分，同分并列。')+
-  `<div class="spread tabs"><div class="line"><a href="#${url}" class="${rank?'':'on'}">全部对局</a><a href="#${url}/board" class="${rank?'on':''}">积分榜</a></div><small>12 张正式图 · 互换出生位</small></div>`
+ const rank=q[0]==='board',stats=standings(d.cup)
+ root.innerHTML=title('观赛厅',rank?'每队 264 局，胜积 1 分，平积 0.5 分，同分并列。':'12 张正式地图，每组对手换边交手 24 局。',access())+
+  tabs('watch',rank,'<small>常规赛　/　1,584 局</small>','联赛')
  if(rank){
-  root.innerHTML+='<div class="columns ranking"><section>'+table(stats)+'</section><section class="panel strategy"><h2>校队战术</h2>'+stats.map(({i})=>`<a href="#${url}/${i}" class="spread">${team(i)}<span>${tactics[i]} ${icon('arrow')}</span></a>`).join('')+'</section></div>'
+  root.insertAdjacentHTML('beforeend','<div class="columns ranking"><section>'+table(stats,false,false,i=>'watch/'+i)+'</section><section class="panel strategy"><h2>校队战术</h2>'+stats.map(({i})=>`<a href="#watch/${i}" class="spread">${team(i)}<span>${tactics[i]} ${icon('arrow')}</span></a>`).join('')+'</section></div>')
   return
  }
- const opt=(v,txt)=>options([[-1,txt],...choices],v)
- root.innerHTML+=`<div class="filters"><select aria-label="第一支队" id="one">${opt(q[0]||-1,'全部校队')}</select><select aria-label="第二支队" id="two">${opt(q[1]||-1,'全部对手')}</select><select aria-label="正式图" id="zone">${options([[-1,'全部地图'],...d.maps.slice(0,12).map((_,i)=>[i,mapName(i)])],q[2]??-1)}</select><button id="rival" class="more">陈默 vs 北华</button></div><div class="panel fixtures"></div><div id="pages" class="spread"></div>`
- let page=Number.parseInt(q[3],10)||1
- function draw(){
+ const teams=matchMedia('(max-width:740px)').matches?choices.map(([i])=>[i,names[i]]):choices
+ const opt=(v,txt)=>options([[-1,txt],...teams],v)
+ root.insertAdjacentHTML('beforeend',`<div class="matchTools"><div class="filters"><select aria-label="第一支队" id="one">${opt(q[0],'全部校队')}</select><select aria-label="第二支队" id="two">${opt(q[1],'全部对手')}</select><select aria-label="正式图" id="zone">${options([[-1,'全部地图'],...choices.map(([i])=>[i,mapName(i)])],q[2])}</select><button id="rival" class="more">陈默 vs 北华</button><button id="resetFilters" class="more">重置</button></div><div class="summary spread"><span id="matches"></span><small>每组按局号排列 · 蓝方在左</small></div></div><div class="panel fixtures"></div><div id="pages" class="spread"></div>`)
+ function draw(n=1){
   const a=+$('#one').value,b=+$('#two').value,m=+$('#zone').value
-  const filtered=games.map((g,i)=>({...g,i})).filter(g=>(a<0||g.teams.includes(a))&&(b<0||g.teams.includes(b))&&(m<0||g.map===m))
-  const total=Math.ceil(filtered.length/16)
-  page=Math.min(total,Math.max(1,page))
-  if(a===b&&a>=0)toast('两栏选择了同一队，显示该队所有比赛。')
-  history.replaceState(null,'',`#${url}/${a}/${b}/${m}/${page}`)
-  $('.fixtures').innerHTML=filtered.slice((page-1)*16,page*16).map(({teams:[x,y],i,map})=>{
-   const [l,r,t]=base[i]
-   return `<a class="fixture" href="#${path}/${i}"><span class="maplabel">${mapName(map)}</span>${team(x,true)}<strong><span class="blue">${l}</span> : <span class="red">${r}</span></strong>${team(y,true)}<span class="time">${t} 回合</span>${icon('play')}</a>`
-  }).join('')
-  $('#pages').innerHTML=`<button class="btn light" id="prev" ${page<=1?'disabled':''}>上一页</button><span>共 ${filtered.length} 局　${page} / ${total}</span><button class="btn light" id="next" ${page===total?'disabled':''}>下一页</button>`
-  $('#prev').onclick=()=>{page--;draw();scrollTo(0,0)}
-  $('#next').onclick=()=>{page++;draw();scrollTo(0,0)}
+  const filtered=[]
+  for(const [i,g] of games.entries()){
+   if((a<0||g.teams.includes(a))&&(b<0||g.teams.includes(b))&&(m<0||g.map===m))filtered.push(i)
+  }
+  const total=Math.max(1,Math.ceil(filtered.length/onePage)),page=Math.min(total,Math.max(1,+n||1))|0
+  history.replaceState(history.state,'',`#watch/${a}/${b}/${m}/${page}`)
+  const side=a<0?b:a
+  const results=side<0?'':countLabel(filtered.map(i=>{
+   const p=games[i].teams.indexOf(side),s=d.cup[i]
+   return {outcome:Math.sign(s[p]-s[1-p])}
+  }))
+  $('#matches').innerHTML=(side>=0?names[side]+'　'+results+'　·　':'')+filtered.length.toLocaleString('en-US')+' 局'
+  $('#resetFilters').disabled=a===-1&&b===-1&&m===-1
+  $('.fixtures').innerHTML=filtered.slice((page-1)*onePage,page*onePage).map(i=>matchRow(fixture('film',[i]),d.cup[i])).join('')
+  pager(page,total,filtered.length,draw)
  }
- for(const s of document.querySelectorAll('.filters select'))s.onchange=()=>{page=1;draw()}
- $('#rival').onclick=()=>{location.hash=url+'/0/1/-1/1'}
- draw()
+ for(const s of document.querySelectorAll('.filters select'))s.onchange=()=>{
+  if($('#one').value===$('#two').value&&+$('#one').value>=0){
+   $(s.id==='one'?'#two':'#one').value=-1
+   toast('已切到这支队伍的全部对手')
+  }
+  draw()
+ }
+ $('#rival').onclick=()=>{$('#one').value=0;$('#two').value=1;$('#zone').value=-1;draw()}
+ $('#resetFilters').onclick=()=>{for(const s of document.querySelectorAll('.filters select'))s.value=-1;draw()}
+ draw(q[3])
 }
 function rules(kit){
  const markup=s=>s.split(/\n{2,}/).map(l=>{
@@ -172,63 +213,136 @@ function about(){
  `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。陈默把可能交火的机甲分成小组，逐组推演攻守。北华还会比较全队的采矿路线，给不同的机甲分派任务。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>参加常规联赛时，你与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
 }
 let clean,revision=0,seen=false
+const isView=k=>['film','rerun','star','local'].includes(k)
+const viewerModule=()=>import('./viewer.js?v=9')
+const chartModule=()=>import('./radar.js?v=9')
+const participant=()=>import('./enter.js?v=9')
+const records=()=>import('./store.js?v=9')
+function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
+async function localReplay(args){
+ const idx=Number(args[1]),id=args[0]
+ if(!isSessionId(id)||!Number.isSafeInteger(idx)||idx<0||idx>=312)throw Error('场次不存在')
+ const {getSession,getFilm}=await records()
+ const [s,film]=await Promise.all([getSession(id),getFilm(id+'-'+idx)])
+ const g=s?.rows[idx]
+ if(!validGame(g)||!film)throw Error('此浏览器没有这场比赛的录像')
+ const event=s.tour?(s.config.kind===14?'Astra 挑战十二校':'13 队挑战'):s.boss?'Astra 邀请赛':s.trial?'训练赛':'个人联赛'
+ return {film,teams:g.teams,mapId:g.map,title:event+' · '+mapName(g.map),number:idx+1,series:s.rows.length,
+   link:n=>'local/'+id+'/'+n}
+}
+async function publicReplay(route,args){
+ const g=fixture(route,args)
+ if(!g)throw Error('场次不存在')
+ const film=await recording(g)
+ return {film,teams:g.teams,mapId:g.map,title:(g.school==null?'十二校联赛':'Astra 邀请赛')+' · '+mapName(g.map),
+  number:g.slot+1,series:24,share:g.path,link:n=>g.school==null?'film/'+(g.index-g.slot+n):'star/'+g.school+'/'+(n+1)}
+}
+function waiting(view,back){
+ root.innerHTML=view?'<div class="vWait" role="status"><div class="scan"></div><b>正在读取录像</b><span>加载地图与对战记录</span><button class="btn glass" id="leave">返回</button></div>':'<div class="loading" role="status">正在载入联赛…</div>'
+ if(view)$('#leave').onclick=back
+}
+function restore(){
+ const state=history.state
+ if(!state?.fromList)return
+ const target=[...root.querySelectorAll('a[href]')].find(a=>a.hash===state.fromList)
+ if(!target)return
+ scrollTo(0,state.y||0)
+ target.focus({preventScroll:true})
+ if(target.getBoundingClientRect().top<0||target.getBoundingClientRect().bottom>innerHeight-62)target.scrollIntoView({block:'center'})
+ history.replaceState(state.filters?{filters:state.filters}:null,'')
+}
 async function render(){
  const n=++revision
  clean?.();clean=null
  const [k,...args]=location.hash.slice(1).split('/')
- const route=k||'home',view=['film','rerun','local'].includes(route)
+ const route=k||'home',view=isView(route)
  const prev=seen
  seen=true
  document.body.classList.toggle('inViewer',view)
  root.className=view?'viewerPage':route==='home'?'':'bound pad'
- root.innerHTML='<div class="loading">正在载入'+(view?'赛场':'联赛')+'…</div>'
  document.title=(view?'比赛回放':route==='astra'?'Astra 邀请赛':items.find(x=>x[0]===route)?.[1]||'机甲攻防')+' · 十二校联赛'
- nav.querySelectorAll('a').forEach(a=>a.classList.toggle('current',a.dataset.key===route))
+ nav.querySelectorAll('a').forEach(a=>{
+  const current=a.dataset.key===(route==='astra'?'watch':route)
+  a.classList.toggle('current',current)
+  if(current)a.setAttribute('aria-current','page')
+  else a.removeAttribute('aria-current')
+ })
  scrollTo(0,0)
- const back=()=>prev?history.back():location.hash=route==='local'?'stats':'watch'
+ const back=()=>{
+  if(prev&&history.length>1){history.back();return}
+  location.hash=route==='local'?'stats':route==='star'?'astra/'+(fixture('star',args)?.school??-1):'watch'
+ }
+ waiting(view,back)
  try{
   if(route==='about'){about();return}
   if(route==='speed'){clean=speed();return}
-  const d=await league()
-  if(n!==revision)return
+  if(route==='rules'){const guide=await kit();if(n===revision)rules(guide);return}
   if(view){
-   const [{viewer},data]=await Promise.all([import('./viewer.js?v=4'),(async()=>{
-    if(k==='local'){
-     const idx=Number(args[1])
-     if(!isSessionId(args[0])||!Number.isSafeInteger(idx)||idx<0||idx>=312)throw Error('场次不存在')
-     const s=await getSession(args[0]),g=s?.rows[idx],film=await getFilm(args[0]+'-'+idx)
-     if(!validGame(g)||!film)throw Error('此浏览器没有这场比赛的录像')
-     return {film,teams:g.teams,map:d.maps[g.map],title:(s.tour?(s.config.kind===14?'Astra 挑战十二校':'13 队挑战'):s.boss?'Astra 邀请赛':s.trial?'训练赛':'个人联赛')+' · '+mapName(g.map)}
-    }
-    const index=Number(args[0]),g=games[index]
-    if(!g)throw Error('场次不存在')
-    const map=d.maps[g.map],teams=g.teams
-    const [left,right]=teams.slice().sort((x,y)=>x-y)
-    const key=`${pad(left)}-${pad(right)}.json`
-    const film=(await fileJSON('films/'+key,d.digests[key]))[index%24]
-    const [a,b,t]=d.cup[index]
-    if(film.t!==t||film.s[0]!==a||film.s[1]!==b)throw Error('录像版本已更新，请刷新后重试')
-    return {teams,map,film,title:'十二校联赛 · '+mapName(g.map)}
-   })()])
+   const [{viewer},{createRadar},{maps:grids},data]=await Promise.all([
+    viewerModule(),chartModule(),maps(),route==='local'?localReplay(args):publicReplay(route,args)
+   ])
    if(n!==revision)return
    if(!validReplay(data.film))throw Error('录像格式不正确')
-   root.innerHTML=''
-   const turn=k==='film'?Math.max(0,Math.min(data.film.t,Number(args[1])|0)):0
-   clean=viewer({root,...data,back,turn,team:id=>team(id)})
-  }else if(route==='coach'||route==='code'){
-   const kit=route==='code'?await load('kit.json?v=3'):null
-   if(n===revision)clean=studio(d,kit,args[0])
-  }else if(route==='stats')clean=scorecard(d,args[0])
-  else if(route==='watch')watch(d,args)
-  else if(route==='astra')special(d)
-  else if(route==='rules'){const kit=await load('kit.json?v=3');if(n===revision)rules(kit)}
-  else {home(d);if(n===1)homeTime=performance.now()}
+   if(route==='star')reveal()
+   const turn=route==='film'||route==='star'?Math.max(0,Math.min(data.film.t,Number(args[route==='star'?2:1])|0)):0
+   const goTo=i=>{
+    if(i<0||i>=data.series)return
+    history.replaceState(null,'','#'+data.link(i))
+    seen=prev
+    render()
+   }
+   clean=viewer({root,...data,map:grids[data.mapId],back,turn,team,names,goTo,createRadar})
+  }else if(['coach','code','stats'].includes(route)){
+   const [[{studio,scorecard},,grid,d],guide]=await Promise.all([loadStudio(),route==='code'?kit():null])
+   if(n!==revision)return
+   const data={...d,...grid}
+   clean=route==='stats'?scorecard(data,args[0],restore):studio(data,guide,args[0])
+  }else{
+   const [d,x]=await Promise.all([league(),route==='astra'?astra():null])
+   if(n!==revision)return
+   if(route==='watch')watch(d,args)
+   else if(route==='astra')special(d,x,args)
+   else{home(d);if(n===1)homeTime=performance.now()}
+   restore()
+  }
  }catch(e){
   if(n===revision){
-   root.innerHTML='<div class="loading">'+html(e.message)+'<br><a class="btn" href="#home">返回首页</a></div>'
+   root.innerHTML='<div class="loading" role="alert">'+html(e.message)+'<div class="line"><button id="retry" class="btn">重新加载</button><button class="btn light" id="leave">返回</button></div></div>'
+   $('#retry').onclick=()=>{seen=prev;render()}
+   $('#leave').onclick=back
   }
  }
 }
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+root.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]')
+ if(a&&isView(a.hash.slice(1).split('/')[0])&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey)
+  history.replaceState({...history.state,fromList:a.hash,y:scrollY},'')
+})
+// Only warm a specific packet on deliberate intent. No film downloads on
+// page load, no speculative 3D bundle and no prefetch on data saver networks.
+function warm(a){
+ if(!a||navigator.connection?.saveData)return
+ const [route,...args]=a.hash.slice(1).split('/')
+ if(isView(route)){
+  const tasks=[viewerModule(),chartModule(),maps()]
+  if(route!=='local')tasks.push(recording(fixture(route,args)))
+  Promise.allSettled(tasks)
+ }else if(route==='coach'||route==='code'||route==='stats'){
+  Promise.allSettled([loadStudio(),route==='code'?kit():null])
+ }else if(route==='astra')astra().catch(()=>{})
+ else if(route==='rules')kit().catch(()=>{})
+}
+let intent
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType!=='mouse')return
+ const a=e.target.closest('a[href]')
+ if(a?.contains(e.relatedTarget))return
+ clearTimeout(intent)
+ if(a)intent=setTimeout(()=>{if(a.isConnected&&a.matches(':hover'))warm(a)},160)
+})
+document.addEventListener('pointerdown',e=>warm(e.target.closest('a[href]')),{passive:true})
+document.addEventListener('focusin',e=>{if(e.target.matches('a:focus-visible'))warm(e.target)})
 window.addEventListener('hashchange',render)
-window.addEventListener('league-progress',()=>nav.querySelector('[data-key=stats]').classList.toggle('running',!!active))
+window.addEventListener('league-progress',e=>nav.querySelector('[data-key=stats]').classList.toggle('running',e.detail))
 render()

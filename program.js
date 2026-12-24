@@ -6,7 +6,7 @@ export function sourceText(raw){
  return plain
 }
 export function validate(text){
- if(!text.trim())return '请上传一个 .js 文件，或在编辑器里粘贴完整程序。'
+ if(!text.trim())return '请导入一个 .js 文件，或在编辑器里粘贴完整程序。'
  if(text.includes('\u0000'))return '文件中含有无效字符，请使用 UTF-8 编码的 JavaScript 文件。'
  if(text.length>LIMIT)return '程序超过 65,536 个字符，请精简后再试。'
  if(/^[ \t]*```/m.test(text))return '请只保留一份完整源码，去掉说明文字和 Markdown 围栏。'
