@@ -67,6 +67,7 @@ function special(d,x,args){
  <div class="tourNumbers">${countLabel(rows)}</div>
  <div class="line">
  <a class="btn primary" href="#star/1/24/54/3d/raid-67/cinema" title="对阵北华 · 第 24 局第 67 回合">${icon('play')}破城特写</a>
+ <a class="btn glass" href="#star/10/9/210/3d/clash-223" title="对阵北江工大 · 第 9 局第 223 回合">${icon('play')}集群交锋</a>
  <a class="btn glass" href="#star/1/24" aria-label="看北华第 24 局全场"><span><span class="fullOpponent">北华</span>第 24 局全场</span></a>
  <button class="btn glass" id="enroll" aria-expanded="false" aria-controls="entry">${icon('cup')}我要挑战</button>
  <span class="tourTotal">288 局录像 · 即点即看</span></div>
@@ -136,7 +137,7 @@ function watch(d,args){
  }
  const teams=matchMedia('(max-width:740px)').matches?choices.map(([i])=>[i,names[i]]):choices
  const opt=(v,txt)=>options([[-1,txt],...teams],v)
- root.insertAdjacentHTML('beforeend',`<div class="matchTools"><div class="filters"><select aria-label="第一支队" id="one">${opt(q[0],'全部校队')}</select><select aria-label="第二支队" id="two">${opt(q[1],'全部对手')}</select><select aria-label="正式图" id="zone">${options([[-1,'全部地图'],...choices.map(([i])=>[i,mapName(i)])],q[2])}</select><button id="rival" class="more">陈默 vs 北华</button><button id="resetFilters" class="more">重置</button></div><div class="summary spread"><span id="matches"></span><small>每组按局号排列 · 蓝方在左</small></div></div><div class="panel fixtures"></div><div id="pages" class="spread"></div>`)
+ root.insertAdjacentHTML('beforeend',`<div class="matchTools"><div class="filters"><select aria-label="第一支队" id="one">${opt(q[0],'全部校队')}</select><select aria-label="第二支队" id="two">${opt(q[1],'全部对手')}</select><select aria-label="正式图" id="zone">${options([[-1,'全部地图'],...choices.map(([i])=>[i,mapName(i)])],q[2])}</select><button id="rival" class="more">陈默 vs 北华</button><button id="resetFilters" class="more">重置</button></div><div class="summary spread"><span id="matches"></span><small>每组按局号排列 · 蓝方在左</small><span class="line" id="featuredClash"><a class="more" href="#film/1521/524/3d/front" title="第 10 局 · 第 524 回合，208 台机甲在场">${icon('play')}百机列阵</a><a class="more" href="#film/516/141/3d/clash-154" title="第 13 局 · 第 154 回合">${icon('play')}看基地攻防</a></span></div></div><div class="panel fixtures"></div><div id="pages" class="spread"></div>`)
  function draw(n=1){
   const a=+$('#one').value,b=+$('#two').value,m=+$('#zone').value
   const filtered=[]
@@ -145,6 +146,7 @@ function watch(d,args){
   }
   const total=Math.max(1,Math.ceil(filtered.length/onePage)),page=Math.min(total,Math.max(1,+n||1))|0
   history.replaceState(history.state,'',`#watch/${a}/${b}/${m}/${page}`)
+  $('#featuredClash').hidden=page!==1||a!==-1||b!==-1||m!==-1
   const side=a<0?b:a
   const results=side<0?'':countLabel(filtered.map(i=>{
    const p=games[i].teams.indexOf(side),s=d.cup[i]
@@ -218,8 +220,8 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=12')
-const chartModule=()=>import('./radar.js?v=12')
+const viewerModule=()=>import('./viewer.js?v=13')
+const chartModule=()=>import('./radar.js?v=13')
 async function terrain(mapId){
  if(mapId==null)return
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
@@ -289,8 +291,12 @@ async function render(){
   if(view){
    const recording=route==='local'?localReplay(args):publicReplay(route,args)
    const venueTask=route==='local'?recording.then(data=>terrain(data.mapId)):terrain(fixture(route,args)?.map)
+   const uiTask=viewerModule()
+   // An explicit 3D link can fetch its renderer in parallel with the
+   // selected recording. A normal map visit never pulls in the meshes.
+   if(route!=='local'&&args.includes('3d'))uiTask.then(m=>n===revision&&m.loadCamera()).catch(()=>{})
    const [{viewer},{createRadar,createLayers},{maps:grids},data,venue]=await Promise.all([
-    viewerModule(),chartModule(),maps(),recording,venueTask
+    uiTask,chartModule(),maps(),recording,venueTask
    ])
    if(n!==revision)return
    if(!validReplay(data.film))throw Error('录像格式不正确')

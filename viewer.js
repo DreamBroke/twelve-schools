@@ -93,6 +93,55 @@ export function clashFocus(film,frames,board,event){
  }
  return shot
 }
+
+// Pick one local formation on request. The two integral images are built
+// once per click, never during playback. The camera plane has no wrap seam.
+export function frontFocus({units},{cols:W,rows:H}){
+ if(units.length<14)return null
+ const stride=W+1,n=stride*(H+1),blue=new Int32Array(n),red=new Int32Array(n)
+ for(const [p,s] of units)(s?red:blue)[(1+Math.floor(p/W))*stride+1+p%W]++
+ for(let j=stride;j<n;j+=stride)for(let k=j+1;k<j+stride;k++){
+   blue[k]+=blue[k-1]+blue[k-stride]-blue[k-stride-1]
+   red[k]+=red[k-1]+red[k-stride]-red[k-stride-1]
+ }
+ let best=0,x0,z0
+ for(let z=0;z<H;z++){
+   const top=Math.max(0,z-7)*stride,bottom=Math.min(H,z+8)*stride
+   for(let x=0;x<W;x++){
+     const l=Math.max(0,x-7),r=Math.min(W,x+8)
+     const a=blue[bottom+r]-blue[bottom+l]-blue[top+r]+blue[top+l]
+     const b=red[bottom+r]-red[bottom+l]-red[top+r]+red[top+l]
+     const m=Math.min(a,b),score=3*m+Math.min(a+b,3*m)
+     if(m>=4&&a+b>=14&&score>best){x0=x;z0=z;best=score}
+   }
+ }
+ if(!best)return null
+ const sides=[{x:0,z:0,n:0},{x:0,z:0,n:0}],group=[]
+ let left=W,right=0,top=H,bottom=0
+ for(const [p,s,id] of units){
+   const x=p%W,z=Math.floor(p/W)
+   if(Math.abs(x-x0)>7||Math.abs(z-z0)>7)continue
+   const side=sides[s]
+   side.x+=x;side.z+=z;side.n++
+   left=Math.min(left,x);right=Math.max(right,x)
+   top=Math.min(top,z);bottom=Math.max(bottom,z)
+   group.push({x,z,id})
+ }
+ const [a,b]=sides
+ for(const side of sides){side.x/=side.n;side.z/=side.n}
+ const x=(a.x+b.x)/2,z=(a.z+b.z)/2
+ const distance=p=>(x-p.x)**2+(z-p.z)**2
+ const lead=group.reduce((u,v)=>distance(v)<distance(u)?v:u)
+ // Aim across the battle line and leave the heading fixed as units move.
+ const yaw=Math.atan2(a.z-b.z,b.x-a.x)-.14
+ let across=0,depth=0
+ for(const p of group){
+   const dx=p.x-x,dz=p.z-z
+   across=Math.max(across,Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw)))
+   depth=Math.max(depth,Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw)))
+ }
+ return {id:lead.id,goal:{front:true,x,z,yaw,across,depth,width:right-left+1,height:bottom-top+1}}
+}
 const clock=n=>String(n).padStart(2,'0')
 const metrics=[['count','机甲'],['alive','基地'],['lost','战损']]
 const layers=[
@@ -149,7 +198,7 @@ export const shotLength=e=>e.label==='破城'?2.9375:1.375
 export const shotSpeed=r=>r< -1?.5:r< -.5||r>=.5?.25:.125
 export const shotTime=r=>r< -1?(r+1)*320-960:r< -.5?(r+.5)*640-640:r<.5?r*1280:(r-.5)*640+640
 export const shotTurn=ms=>ms< -960?(ms+960)/320-1:ms< -640?(ms+640)/640-.5:ms<640?ms/1280:(ms-640)/640+.5
-const loadCamera=()=>import('./field.js?v=6')
+export const loadCamera=()=>import('./field.js?v=7')
 export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers,venue,loadField=loadCamera}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
  board.mapId=mapId
@@ -183,7 +232,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  <div class="vFinalTools">${btn('replay','重新播放','重看')}${number<series?btn('advance','播放下一局','下一局'):'<button type="button" data-v="return">返回列表</button>'}</div></div>
  <div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">${svg('close')}</button>
  <strong>怎么看这场比赛</strong><p>蓝红两队争夺金色矿点。保有一座基地得 1 分，拆掉敌方一座得 2 分。机甲战损不直接计分。</p>
- <p>点机甲跟拍，点金色菱形放大金矿，再点一次回全景。上方金矿按钮显示可见矿点数，点击可逐个查看。拖动平移，双指或滚轮缩放，双击复位。3D 模式下右键拖动旋转。切换单方视野，只看该队能看到的战场。</p>
+ <p>点机甲可单独跟拍。全知视角下点「跟拍」会优先取景双方主力交汇处。点金色菱形放大金矿，再点一次回全景。上方金矿按钮可逐个查看。拖动平移，双指或滚轮缩放，双击复位。3D 下右键拖动旋转。</p>
  <p>树木、道路、岸石和水生动物只作布景，不改变行走、视野或得分。</p>
  <p><b>势力范围</b>　底色按机甲绕开水面、最多走 12 步的到达时间估算。矿点能靠近，不能穿过。援军在两步内跟上时，该方提前一步计算。相差不超过一步算争夺。按陆地统计，不计分。</p>
  <p><b>视野覆盖</b>　斜纹显示机甲能看见的格子，含水面。距离平方不超过 77，地图两端相通。按全图统计。</p>
@@ -208,7 +257,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   ticks.innerHTML=events.map((e,i)=>'<button data-jump="'+i+'" aria-label="跳转到第 '+e.at+' 回合前" style="left:'+100*e.at/Math.max(1,T)+'%"></button>').join('')
   let t=limit(Number(turn)||0),view=-1,playing=t<T&&!viewFlags.includes('still'),disposed=false,raf=0,prev=0
   const mine=$('.vMine'),mineNumber=$('.vMine b')
-  let lastTurn=-1,lastCam=-2,lastSpot=-1,hideEnd=false
+  let lastTurn=-1,lastCam=-2,lastSpot=-1,lastGroup=false,hideEnd=false
   const cue=$('.vCue'),cueName=$('.vCue b'),cueSpeed=$('.vCue span'),impact=$('.vImpact')
   let feature=null,tail=0
   const finale=events.some(e=>e.at===T&&e.label==='破城')||film.u.some(u=>u[2]===T)
@@ -218,6 +267,12 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   let cinema=false,returnMode='3d',idleTimer=0,holding=false,finishedTake=null
   const alpha=()=>t===T?tail:t-Math.floor(t)
   let field=createRadar(canvas,board,draw,film,venue),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
+  let standby=null,expiry
+  function dropStandby(){
+    clearTimeout(expiry)
+    standby?.field.destroy()
+    standby=null
+  }
   const compact=matchMedia('(max-height:500px)')
   const graph=$('.vTrend canvas').getContext('2d'),panel=$('.vReport'),fog=$('.vFog')
   const moments=[...root.querySelectorAll('.vMoments button')]
@@ -376,7 +431,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     const token=switchId+1
     // Reserve the opening shot until WebGL is ready. Controls still work
     // during compilation, including pause, seeking and switching back.
-    holding=next==='3d'&&engine!=='3d'&&!!(cinema||feature)
+    holding=next==='3d'&&engine!=='3d'&&!!(cinema||feature||field.getGoal?.()?.front)
     if(holding&&raf){cancelAnimationFrame(raf);raf=0}
     try{await replaceMode(next,save)}
     finally{
@@ -394,7 +449,15 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     function ready(){styles[1].disabled=false;styles[1].textContent='3D'}
     if(engine===next){ready();notify('');paint();return}
     let make=createRadar
-    if(next==='3d'){
+    let cached
+    if(next==='3d'&&standby){
+      if(standby.field.resume()){
+        cached=standby
+        standby=null
+      }
+      dropStandby()
+    }
+    if(next==='3d'&&!cached){
       styles[1].disabled=true;styles[1].textContent='载入中'
       notify(holding?'正在准备镜头…':'正在载入 3D 赛场，战术图可继续操作',0)
       try{make=(await loadField()).createField}
@@ -404,12 +467,15 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       }
     }
     if(disposed||token!==switchId)return
-    const fresh=canvas.cloneNode(false)
-    fresh.removeAttribute('width');fresh.removeAttribute('height')
+    const fresh=cached?.canvas??canvas.cloneNode(false)
+    if(!cached){fresh.removeAttribute('width');fresh.removeAttribute('height')}
     let replacement
     try{
-      replacement=make(fresh,board,draw,film,field.getWorld?.())
-      if(replacement.prepare)await replacement.prepare()
+      replacement=cached?.field??make(fresh,board,draw,film,field.getWorld?.())
+      if(!cached&&replacement.prepare){
+        const wide=view<0&&!bits&&!cinema&&!feature&&field.getFollow()<0&&!(field.getSpot?.()>=0)
+        await replacement.prepare({wide})
+      }
       if(disposed||token!==switchId){replacement.destroy();return}
       const target=field.getFollow(),n=Math.floor(t)
       layout(next,target)
@@ -424,7 +490,11 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       if(!disposed&&token===switchId){ready();layout(engine,field.getFollow());notify('切换画面失败，请重试')}
       return
     }
-    field.destroy();canvas.remove()
+    if(engine==='3d'&&!document.hidden&&field.suspend?.()){
+      standby={field,canvas}
+      expiry=setTimeout(dropStandby,matchMedia('(pointer: coarse)').matches?12000:30000)
+    }else field.destroy()
+    canvas.remove()
     field=replacement;canvas=fresh;engine=next
     ready();paint();notify('');prev=0;draw()
     if(cinema&&!feature&&!reduced&&view===-1&&shortcuts.length&&!viewFlags.includes('cinema')){
@@ -448,14 +518,16 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     field.draw(f,frames[n+1],alpha(),view,layer)
     percentages(layer)
     const cell=field.getSpot?.()??-1
-    if(lastCam!==field.getFollow()||lastSpot!==cell){
+    const grouped=!!field.getGoal?.()?.front
+    if(lastCam!==field.getFollow()||lastSpot!==cell||lastGroup!==grouped){
+      lastGroup=grouped
       lastSpot=cell
       lastCam=field.getFollow()
       layout(engine,lastCam)
       if(feature&&feature.id!==lastCam&&t<feature.at)endFeature()
       follow.setAttribute('aria-pressed',String(lastCam>=0))
-      follow.querySelector('span').textContent=lastCam<0?'跟拍':'#'+lastCam
-      follow.title=lastCam<0?'跟拍机甲':'取消跟拍 '+lastCam+' 号'
+      follow.querySelector('span').textContent=lastCam<0?'跟拍':grouped?'阵线':'#'+lastCam
+      follow.title=lastCam<0?'跟拍机甲':grouped?'取消跟拍阵线':'取消跟拍 '+lastCam+' 号'
       follow.setAttribute('aria-label',follow.title)
     }
     if(n!==lastTurn){
@@ -556,7 +628,8 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       const link=new URL(location.href),n=replay?feature.shot.t:Math.floor(t)
       const scope=view<0?layerFlags[bits]:['blue','red'][view]
       const cell=field.getSpot?.()
-      const shot=cell>=0?'spot-'+cell:view<0&&feature&&(t<feature.at||replay)?feature.flag:''
+      const shot=cell>=0?'spot-'+cell:view<0&&feature&&(t<feature.at||replay)?feature.flag:
+        view<0&&field.getGoal?.()?.front?'front':''
       link.hash=[share,String(n),cinema?'3d':engine,scope,shot,cinema?'cinema':'',playing||replay?'':'still'].filter(Boolean).join('/')
       try{await navigator.clipboard.writeText(link.href);if(!disposed)notify('已复制第 '+n+' 回合的链接')}
       catch{if(!disposed){history.replaceState(history.state,'',link);notify('已定位到当前回合，可复制地址栏链接')}}
@@ -579,10 +652,12 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     help:()=>{help.hidden=!help.hidden;run(false);draw()},
     layers:()=>{if(view===-1)menu(!expanded)},
     follow:()=>{
-      if(field.getFollow()>=0){field.reset();return}
+      if(field.getFollow()>=0){endFeature();field.reset();draw();return}
       const f=frames[Math.floor(t)]
+      const front=view<0&&frontFocus(f,board)
+      if(front){field.follow(front.id,front.goal);draw();return}
       const unit=f.units.find(u=>view===-1||u[1]===view)
-      if(unit)field.follow(unit[2])
+      if(unit){field.follow(unit[2]);draw()}
     },
     full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{full.hidden=true}}
   }
@@ -620,7 +695,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     const fn={Space:toggle,ArrowLeft:actions.left,ArrowRight:actions.right,Home:actions.first,End:actions.last,KeyF:actions.full,KeyC:toggleCinema}[e.code]
     if(fn){e.preventDefault();fn()}
   }
-  function visibility(){if(document.hidden)run(false)}
+  function visibility(){if(document.hidden){dropStandby();run(false)}}
   // Coalesce fast scrubs. Paused controls and the expensive renderer should
   // never build several frames between successive screen refreshes.
   range.oninput=()=>{
@@ -645,6 +720,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   const highlight=mark&&(mark.label==='破城'?mark:clashFocus(film,frames,board,mark))
   if(highlight&&highlight.id!=null&&film.u[highlight.id][1]<=t){
     direct(highlight);draw()
+  }else if(!spot&&view<0&&viewFlags.includes('front')){
+    const front=frontFocus(frames[Math.floor(t)],board)
+    if(front){field.follow(front.id,front.goal);draw()}
   }
   let preference=requestedMode
   if(!preference)try{preference=sessionStorage.getItem('league-camera')}catch{}
@@ -663,6 +741,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     for(const type of wake)root.removeEventListener(type,revealControls)
     root.classList.toggle('cinema',false);root.classList.toggle('quiet',false)
     if(seekFrame)cancelAnimationFrame(seekFrame)
+    dropStandby()
     field.destroy()
     if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
     root.removeEventListener('click',press)

@@ -138,6 +138,7 @@
  .signal h1 span{font-size:20px;letter-spacing:0;margin:0}
  .signal .eyebrow{font-size:10px;letter-spacing:.055em}
  .signal .line,.enlist .line,.invitation .line{width:100%;gap:8px}
+ .signal .line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .signal .btn,.enlist .btn,.invitation .btn{padding:0 8px;flex:1;min-height:43px;font-size:14px}
  .tourNumbers{font-size:14px;margin-bottom:18px}.tourNumbers b{font-size:24px}
  .orbits{width:44%;right:-12%;top:32%}
