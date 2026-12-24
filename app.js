@@ -25,7 +25,7 @@ function home(d){
  <p>${names[top[0].i]}夺冠，陈默第${['一','二','三'][rank-1]||rank}。<br>如果你带队参赛，能排第几？</p>
  <div class="line"><a href="#watch" class="btn primary">${icon('play')}看比赛</a><a href="#coach" class="btn glass">${icon('coach')}当教练</a><a href="#code" class="btn glass">${icon('code')}写程序</a></div>
  <div class="metrics"><b>12</b> 校队<i></i><b>1,584</b> 对局<i></i><b>${d.cup.reduce((t,r)=>t+r[2],0).toLocaleString('en-US')}</b> 回合</div>
- <a class="spotlight" href="#film/8/162/clash-175"><span class="spotPlay">${icon('play')}</span><div><small>交锋特写　/　第 09 局</small><strong>北华梦之队 <em>VS</em> 敢平推</strong></div>${icon('arrow')}</a>
+ <a class="spotlight" href="#film/8/162/3d/clash-175/cinema"><span class="spotPlay">${icon('play')}</span><div><small>电影特写　/　第 09 局</small><strong>北华梦之队 <em>VS</em> 敢平推</strong></div>${icon('arrow')}</a>
  </div></section>
  <div class="bound sections">
  <section>${head('名场面',more('watch','全部录像'))}
@@ -65,7 +65,11 @@ function special(d,x,args){
  <div class="eyebrow"><i></i> 赛后邀请赛　/　独立计分</div>
  <h1>Astra <span>挑战十二校</span></h1>
  <div class="tourNumbers">${countLabel(rows)}</div>
- <div class="line"><a class="btn primary" href="#star/1/24">${icon('play')}看北华第 24 局</a><button class="btn glass" id="enroll" aria-expanded="false" aria-controls="entry">${icon('cup')}我要挑战</button><span class="tourTotal">288 局录像 · 即点即看</span></div>
+ <div class="line">
+ <a class="btn primary" href="#star/1/24/54/3d/raid-67/cinema" title="对阵北华 · 第 24 局第 67 回合">${icon('play')}破城特写</a>
+ <a class="btn glass" href="#star/1/24" aria-label="看北华第 24 局全场"><span><span class="fullOpponent">北华</span>第 24 局全场</span></a>
+ <button class="btn glass" id="enroll" aria-expanded="false" aria-controls="entry">${icon('cup')}我要挑战</button>
+ <span class="tourTotal">288 局录像 · 即点即看</span></div>
  </section>
  <section id="entry" class="panel enlist" hidden>
  <div><h2>单挑 Astra</h2><p>12 张正式地图，换边交手 24 局。</p>
@@ -214,8 +218,8 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=11')
-const chartModule=()=>import('./radar.js?v=11')
+const viewerModule=()=>import('./viewer.js?v=12')
+const chartModule=()=>import('./radar.js?v=12')
 async function terrain(mapId){
  if(mapId==null)return
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])

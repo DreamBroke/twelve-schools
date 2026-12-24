@@ -158,6 +158,9 @@
  .tabs a{font-size:15px}
  .tourNumbers{word-spacing:0}
 }
+@media(max-width:459px){
+ .signal .fullOpponent{display:none}
+}
 @media(max-width:359px){
  .hero .eyebrow{gap:5px;letter-spacing:0}
  .hero .starLink{padding-inline:5px}
@@ -165,6 +168,7 @@
  .hero .btn .ic{width:14px}
  .fixture .team svg{display:none}
  .signal h1{font-size:40px}.signal h1 span{font-size:17px}
+ .signal .line .ic{display:none}
  .tabs a{font-size:14px}.tabs .line{gap:4px}
  .tabs .more{font-size:12px;gap:3px}
  .tabs .more svg{display:none}

@@ -1,6 +1,7 @@
 import {decode,boardFor} from './engine.js?v=5'
 
 const paths={
+  cinema:'M3 5h18v14H3zM3 9h18M3 15h18M7 5v4M12 5v4M17 5v4M7 15v4M12 15v4M17 15v4',
   layers:'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
   land:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15',
   vision:'M2 12S6 5 12 5s10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
@@ -32,7 +33,7 @@ export function captures(film,frames){
   // actually standing on the cell qualifies for the capture camera.
   return film.b.filter(b=>b[2]<=film.t).sort((a,b)=>a[2]-b[2]).flatMap(([cell,side,at])=>{
     const id=frames[at].units.find(([p,k])=>cell===p&&k!==side)?.[2]
-    return id==null?[]:[{at,t:Math.max(0,at-13),label:'破城',id,cell}]
+    return id==null?[]:[{at,t:Math.max(film.u?.[id]?.[1]??0,at-13),label:'破城',id,cell}]
   })
 }
 // Derive the live scoreboard and jump points from the same trajectory.
@@ -142,7 +143,14 @@ function plot(g,frames,n){
 
 const layerFlags=['','influence','vision','both']
 const shotFlag=event=>(event.label==='破城'?'raid-':'clash-')+event.at
-export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers,venue}){
+// Exact time mapping for cinema highlights, in milliseconds relative to
+// contact. A slow frame cannot skip a gear change, even on the last turn.
+export const shotLength=e=>e.label==='破城'?2.9375:1.375
+export const shotSpeed=r=>r< -1?.5:r< -.5||r>=.5?.25:.125
+export const shotTime=r=>r< -1?(r+1)*320-960:r< -.5?(r+.5)*640-640:r<.5?r*1280:(r-.5)*640+640
+export const shotTurn=ms=>ms< -960?(ms+960)/320-1:ms< -640?(ms+640)/640-.5:ms<640?ms/1280:(ms-640)/640+.5
+const loadCamera=()=>import('./field.js?v=6')
+export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers,venue,loadField=loadCamera}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
  board.mapId=mapId
  const $=s=>root.querySelector(s)
@@ -155,7 +163,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  const shortcuts=['交锋','破城'].map(label=>events.find(e=>e.label===label)).filter(Boolean)
  root.innerHTML=`<div class="vTop"><div class="vTitle">${btn('back','返回')}<span></span></div>
  <div class="vMatch">${squad(0)}<div class="vScore" title="保有基地各 1 分，拆除敌方基地各 2 分"><b></b><span>:</span><b></b></div>${squad(1)}</div>
- <div class="vTools">${share?btn('share','复制当前回合链接'):''}${btn('help','回放说明')}${btn('full','全屏')}</div></div>
+ <div class="vTools">${btn('cinema','电影模式','<span>电影模式</span>')}${share?btn('share','复制当前回合链接'):''}${btn('help','回放说明')}${btn('full','全屏')}</div></div>
  <div class="vBody${board.cols>board.rows*2?' longMap':''}">
  <div class="vBattle">
   <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地</span>
@@ -165,6 +173,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
    <div class="vZoom">${zoomButtons}</div>
    <button type="button" class="vCue" data-v="stopCue" aria-label="退出特写" title="退出特写，恢复原倍速" hidden>${svg('follow')}<b></b><span></span>${svg('close')}</button>
    <div class="vImpact" hidden></div>
+   <div class="vTakeEnd" hidden><span></span>${btn('again','重看特写','重看特写')}<button type="button" data-v="resume">继续观赛</button></div>
    <div class="vNotice" role="status" hidden></div></div>
  </div>
  ${insight(events)}
@@ -179,14 +188,15 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  <p><b>势力范围</b>　底色按机甲绕开水面、最多走 12 步的到达时间估算。矿点能靠近，不能穿过。援军在两步内跟上时，该方提前一步计算。相差不超过一步算争夺。按陆地统计，不计分。</p>
  <p><b>视野覆盖</b>　斜纹显示机甲能看见的格子，含水面。距离平方不超过 77，地图两端相通。按全图统计。</p>
  <p>蓝红对应两队，紫色表示争夺或视野重叠。两层可叠加，切到单方视野时都会隐藏。</p>
- <p>空格播放或暂停，方向键逐回合查看。点击关键回合可跟拍并在交战时慢放。手动选倍速即可取消慢放。</p></div></div>
+ <p>空格播放或暂停，方向键逐回合查看。点击关键回合可跟拍并在交战时慢放。手动选倍速即可取消慢放。</p>
+ <p>按 C 切换电影模式，再点交锋或破城看特写。移动指针或轻触画面唤出操作栏，按 Esc 退出。炮火和碎片表现录像中的交战与战损，不代表额外攻击判定。</p></div></div>
  <div class="vBottom"><div class="vTimeline"><span class="vCounter"><strong>0</strong> / ${T} 回合</span><div class="vTrack">
  <input type="range" aria-label="回合进度" min="0" step="1" max="${T}" value="0"><div class="vTicks"></div></div></div>
  <div class="vControls"><div class="vCameras"><div class="vTabs" role="group" aria-label="战场视野">
  ${['全图','蓝方','红方'].map((n,i)=>`<button type="button" data-view="${i-1}" aria-label="${i?n+'视野':'全知视角'}">${n}</button>`).join('')}
  </div>${btn('follow','跟拍机甲','<span>跟拍</span>')}<div class="vSmallZoom">${zoomButtons}</div></div>
  <div class="vRun">${btn('first','回到开局')}${btn('left','上一回合')}${btn('pause','暂停')}${btn('right','下一回合')}${btn('last','跳至终局')}
- <select aria-label="播放速度">${[.25,.5,1,2,4,8].map(v=>`<option value="${v}" ${v===1?'selected':''}>${v}×</option>`).join('')}</select></div>
+ <select aria-label="播放速度">${[.125,.25,.5,1,2,4,8].map(v=>`<option value="${v}" ${v===1?'selected':''}>${v}×</option>`).join('')}</select></div>
  <div class="vJump">${shortcuts.map(e=>`<button type="button" data-jump="${events.indexOf(e)}" title="前往第 ${e.at} 回合前">${svg('flag')}${e.label} <b>${e.at}</b></button>`).join('')}</div></div></div>`
   $('.vTitle span').textContent=title
   let canvas=$('.vStage canvas')
@@ -203,6 +213,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   let feature=null,tail=0
   const finale=events.some(e=>e.at===T&&e.label==='破城')||film.u.some(u=>u[2]===T)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(reduced&&viewFlags.includes('cinema'))playing=false
+  const cinemaButton=$('[data-v=cinema]'),endingTake=$('.vTakeEnd')
+  let cinema=false,returnMode='3d',idleTimer=0,holding=false,finishedTake=null
   const alpha=()=>t===T?tail:t-Math.floor(t)
   let field=createRadar(canvas,board,draw,film,venue),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
   const compact=matchMedia('(max-height:500px)')
@@ -268,10 +281,51 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   }
   function endFeature(restore=true){
     if(feature&&restore)speed.value=feature.speed
+    if(feature)field.endTake?.()
+    if(finishedTake){finishedTake=null;mode()}
+    endingTake.hidden=true
     feature=null;cue.hidden=true
+  }
+  function revealControls(){
+    if(!cinema||disposed)return
+    root.classList.toggle('quiet',false)
+    clearTimeout(idleTimer)
+    if(!finishedTake)idleTimer=setTimeout(()=>{
+      if(!disposed&&cinema&&!finishedTake)root.classList.toggle('quiet',true)
+    },1850)
+  }
+  function cinemaLayout(on,initial=false){
+    cinema=on;lastTurn=-1
+    clearTimeout(idleTimer)
+    root.classList.toggle('cinema',on);root.classList.toggle('quiet',on&&initial&&playing)
+    const label=on?'退出电影模式':'电影模式'
+    cinemaButton.querySelector('span').textContent=label
+    cinemaButton.setAttribute('aria-label',label)
+    cinemaButton.setAttribute('aria-pressed',String(on))
+    cinemaButton.title=label+' (C)'
+    menu(false)
+    field.cinema?.(on,frames,feature?.shot)
+    if(!on||!initial||!playing)revealControls()
+  }
+  function toggleCinema(){
+    if(cinema){
+      if(finishedTake){endFeature();field.reset()}
+      cinemaLayout(false)
+      if(returnMode==='map')switchMode('map',false)
+    }else{
+      returnMode=engine
+      cinemaLayout(true)
+      if(engine!=='3d')switchMode('3d',false)
+    }
+    pace();draw()
   }
   function pace(){
     if(!feature)return
+    if(cinema){
+      const value=String(Math.min(+feature.speed,shotSpeed(t+tail-feature.at)))
+      if(speed.value!==value)speed.value=value
+      return
+    }
     const ahead=feature.at-t
     if(ahead< -2.2){endFeature();return}
     const value=String(Math.min(Number(feature.speed)||1,ahead>4?1:ahead>1?.5:.25))
@@ -279,10 +333,10 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     if(cueSpeed.textContent!==value+'×')cueSpeed.textContent=value+'×'
   }
   function direct(shot){
-    if(shot.id==null)return
+    if(shot.id==null||reduced)return
     field.follow(shot.id,shot.cell)
-    if(reduced)return
-    feature={at:shot.at,id:shot.id,flag:shotFlag(shot),speed:speed.value||'1'}
+    feature={at:shot.at,id:shot.id,flag:shotFlag(shot),speed:speed.value||'1',shot}
+    field.cinema?.(cinema,frames,shot)
     cueName.textContent=shot.label==='破城'?'破城特写':'交锋特写'
     cue.hidden=false;pace()
   }
@@ -315,10 +369,25 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       meter.style.width=(all?pair[0]*100/all:50)+'%'
       meter.parentElement.classList.toggle('vNone',all===0)
     }
-    if(!compact.matches)plot(graph,frames,n)
+    if(!cinema&&!compact.matches)plot(graph,frames,n)
     moments.forEach((b,i)=>b.classList.toggle('passed',events[i].at<=n))
   }
   async function switchMode(next,save=true){
+    const token=switchId+1
+    // Reserve the opening shot until WebGL is ready. Controls still work
+    // during compilation, including pause, seeking and switching back.
+    holding=next==='3d'&&engine!=='3d'&&!!(cinema||feature)
+    if(holding&&raf){cancelAnimationFrame(raf);raf=0}
+    try{await replaceMode(next,save)}
+    finally{
+      if(!disposed&&switchId===token){
+        if(cinema&&engine!=='3d')cinemaLayout(false)
+        holding=false
+        if(playing&&!raf)run(true)
+      }
+    }
+  }
+  async function replaceMode(next,save){
     const token=++switchId
     const paint=()=>styles.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===engine)))
     if(save)try{sessionStorage.setItem('league-camera',next)}catch{}
@@ -327,8 +396,8 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     let make=createRadar
     if(next==='3d'){
       styles[1].disabled=true;styles[1].textContent='载入中'
-      notify('正在载入 3D 赛场，战术图可继续操作',0)
-      try{make=(await import('./field.js?v=5')).createField}
+      notify(holding?'正在准备镜头…':'正在载入 3D 赛场，战术图可继续操作',0)
+      try{make=(await loadField()).createField}
       catch{
         if(!disposed&&token===switchId){ready();notify('3D 载入失败，仍可使用战术图')}
         return
@@ -349,6 +418,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       if(target>=0)replacement.follow(target,field.getGoal?.())
       else if(field.getSpot?.()>=0)replacement.spot(field.getSpot())
       else if(replacement.getFollow()>=0)replacement.reset()
+      replacement.cinema?.(cinema,frames,feature?.shot)
     }catch{
       replacement?.destroy();fresh.remove()
       if(!disposed&&token===switchId){ready();layout(engine,field.getFollow());notify('切换画面失败，请重试')}
@@ -357,6 +427,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     field.destroy();canvas.remove()
     field=replacement;canvas=fresh;engine=next
     ready();paint();notify('');prev=0;draw()
+    if(cinema&&!feature&&!reduced&&view===-1&&shortcuts.length&&!viewFlags.includes('cinema')){
+      notify('点「'+shortcuts.map(e=>e.label).join('」或「')+'」观看特写',1850)
+    }
   }
   function layout(mode,id){
     $('.vBody').classList.toggle('longMap',board.cols>board.rows*2&&!(field.getSpot?.()>=0)&&(mode==='map'||id<0))
@@ -365,6 +438,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     el.innerHTML=svg(name);el.title=label;el.setAttribute('aria-label',label)
   }
   function mode(){
+    if(finishedTake){icon(play,'replay','重播当前特写');return}
     icon(play,playing?'pause':t===T?'replay':'play',playing?'暂停':t===T?'重新播放':'播放')
   }
   function draw(){
@@ -403,18 +477,34 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       range.value=n;counter.textContent=n
       range.style.setProperty('--played',(100*n/Math.max(1,T))+'%')
     }
-    finish.hidden=hideEnd||view!==-1||t!==T||!help.hidden||playing
+    finish.hidden=hideEnd||view!==-1||t!==T||!help.hidden||playing||!!finishedTake
   }
   function loop(now){
     raf=0
-    if(disposed||!playing)return
+    if(disposed||!playing||holding)return
     if(prev&&now-prev<14){raf=requestAnimationFrame(loop);return}
     const dt=prev?Math.min(125,now-prev):0
-    if(t===T)tail=Math.min(3.5,tail+dt/210)
+    if(cinema&&feature){
+      const r=t+tail-feature.at
+      const elapsed=dt*Math.min(1,+feature.speed/shotSpeed(r))
+      const next=shotTurn(shotTime(r)+elapsed)
+      const length=shotLength(feature.shot)
+      const point=feature.at+Math.min(length,next)
+      t=limit(point);tail=Math.max(0,point-T)
+      if(next>=length-1e-8){
+        finishedTake=feature.shot;playing=false
+        endingTake.querySelector('span').textContent='第 '+feature.at+' 回合 · '+(finishedTake.label==='破城'?'破城':'交锋')
+        endingTake.hidden=false
+        speed.value=feature.speed
+        mode();revealControls();draw()
+        return
+      }
+    }
+    else if(t===T)tail=Math.min(3.5,tail+dt/210)
     else t=limit(t+dt*Number(speed.value)/160)
     prev=now
     pace()
-    const done=t===T&&(!finale||view!==-1||reduced||tail>=3.5)
+    const done=t===T&&!(cinema&&feature)&&(!finale||view!==-1||reduced||tail>=3.5)
     if(done){playing=false;endFeature();mode()}
     draw()
     if(!done)raf=requestAnimationFrame(loop)
@@ -422,7 +512,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   function run(enable){
     playing=enable;prev=0
     if(raf)cancelAnimationFrame(raf)
-    raf=playing?requestAnimationFrame(loop):0
+    raf=playing&&!holding?requestAnimationFrame(loop):0
     mode()
   }
   function seek(p,go=false){
@@ -441,6 +531,8 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     draw()
   }
   function toggle(){
+    if(finishedTake){actions.again();return}
+    if(cinema&&feature){help.hidden=true;run(!playing);draw();return}
     if(t===T&&playing){endFeature();run(false);draw()}
     else if(t===T){field.reset();seek(0,true)}
     else{help.hidden=true;run(!playing);draw()}
@@ -451,12 +543,21 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   }
   const actions={
     back,return:back,prev:()=>goTo(number-2),next:()=>goTo(number),advance:()=>goTo(number),
+    cinema:toggleCinema,
+    again:()=>{if(finishedTake)startTake(finishedTake)},
+    resume:()=>{
+      endFeature();field.reset();cinemaLayout(false)
+      if(returnMode==='map')switchMode('map',false)
+      if(t<T)run(true)
+      draw()
+    },
     share:async()=>{
-      const link=new URL(location.href),n=Math.floor(t)
+      const replay=cinema&&feature&&t>=feature.at
+      const link=new URL(location.href),n=replay?feature.shot.t:Math.floor(t)
       const scope=view<0?layerFlags[bits]:['blue','red'][view]
       const cell=field.getSpot?.()
-      const shot=cell>=0?'spot-'+cell:view<0&&feature&&t<feature.at?feature.flag:''
-      link.hash=[share,String(n),engine,scope,shot,playing?'':'still'].filter(Boolean).join('/')
+      const shot=cell>=0?'spot-'+cell:view<0&&feature&&(t<feature.at||replay)?feature.flag:''
+      link.hash=[share,String(n),cinema?'3d':engine,scope,shot,cinema?'cinema':'',playing||replay?'':'still'].filter(Boolean).join('/')
       try{await navigator.clipboard.writeText(link.href);if(!disposed)notify('已复制第 '+n+' 回合的链接')}
       catch{if(!disposed){history.replaceState(history.state,'',link);notify('已定位到当前回合，可复制地址栏链接')}}
     },
@@ -485,6 +586,12 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     },
     full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{full.hidden=true}}
   }
+  function startTake(shot){
+    notify('')
+    field.reset();seek(shot.t,true)
+    direct(shot);draw()
+    if(cinema&&!reduced){clearTimeout(idleTimer);root.classList.toggle('quiet',true)}
+  }
   function press(e){
     if(expanded&&!e.target.closest('.vLayers'))menu(false)
     const el=e.target.closest('button')
@@ -500,17 +607,17 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       if(view!==-1)return
       const mark=events[Number(jump)]
       const shot=mark.label==='破城'?mark:clashFocus(film,frames,board,mark)
-      field.reset();seek(shot.t,true)
-      direct(shot);draw()
+      startTake(shot)
     }else if(v)actions[v]?.()
   }
   function key(e){
     if(e.key==='Escape'&&expanded){menu(false);openLayers.focus();return}
-    if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('select,input,textarea'))return
     if(e.key==='Escape'&&!help.hidden){actions.hide();return}
-    if(e.code==='Space'&&e.target.closest?.('button'))return
+    if(e.key==='Escape'&&cinema){toggleCinema();return}
+    if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('select,input,textarea'))return
+    if(e.code==='Space'&&e.target.closest?.(cinema?'button:focus-visible':'button'))return
     if(e.code==='Escape'&&!finish.hidden){actions.close();return}
-    const fn={Space:toggle,ArrowLeft:actions.left,ArrowRight:actions.right,Home:actions.first,End:actions.last,KeyF:actions.full}[e.code]
+    const fn={Space:toggle,ArrowLeft:actions.left,ArrowRight:actions.right,Home:actions.first,End:actions.last,KeyF:actions.full,KeyC:toggleCinema}[e.code]
     if(fn){e.preventDefault();fn()}
   }
   function visibility(){if(document.hidden)run(false)}
@@ -522,6 +629,8 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     if(!seekFrame)seekFrame=requestAnimationFrame(()=>{seekFrame=0;seek(pendingTurn)})
   }
   root.addEventListener('click',press)
+  const wake=['pointermove','pointerdown','focusin','keydown']
+  for(const type of wake)root.addEventListener(type,revealControls)
   document.addEventListener('keydown',key)
   document.addEventListener('fullscreenchange',fullscreen)
   document.addEventListener('visibilitychange',visibility)
@@ -539,6 +648,10 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   }
   let preference=requestedMode
   if(!preference)try{preference=sessionStorage.getItem('league-camera')}catch{}
+  if(viewFlags.includes('cinema')){
+    cinemaLayout(true,true)
+    preference='3d'
+  }
   if(preference==='3d'||(!preference&&highlight))switchMode('3d',false)
   run(playing)
   return ()=>{
@@ -546,6 +659,9 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     speed.onchange=null
     if(raf)cancelAnimationFrame(raf)
     clearTimeout(notifyTimer)
+    clearTimeout(idleTimer)
+    for(const type of wake)root.removeEventListener(type,revealControls)
+    root.classList.toggle('cinema',false);root.classList.toggle('quiet',false)
     if(seekFrame)cancelAnimationFrame(seekFrame)
     field.destroy()
     if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})

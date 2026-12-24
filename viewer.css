@@ -483,3 +483,61 @@
  .viewerPage .vCue{top:45px;left:8px}
  .viewerPage .vImpact{bottom:6px;left:8px}
 }
+
+/* The same stage, timeline, keyboard navigation and accessible controls.
+   Keep its size constant as controls enter and leave the frame. */
+.viewerPage .vTools [data-v=cinema]{gap:7px;color:#9cfff3;border:1px solid #356075;background:#102e42;font-size:13px}
+.viewerPage .vTools [data-v=cinema]:hover{background:#1d4258}
+.viewerPage .vTools [data-v=cinema] .vIcon{width:19px;height:19px}
+.viewerPage .vTakeEnd{display:flex;align-items:center;justify-content:center;gap:8px;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:clamp(124px,18%,180px);max-width:96%;padding:8px;border:1px solid #d1faff44;border-radius:14px;background:#041120eb;box-shadow:0 8px 36px #06162738}
+.viewerPage .vTakeEnd span{font-size:14px;white-space:nowrap;padding-inline:9px;color:#eaf9ff}
+.viewerPage .vTakeEnd [data-v=again]{background:#73f6e5;color:#062534}
+.viewerPage .vTakeEnd [data-v=again]::before{content:'↺';font-size:19px;line-height:1}
+.viewerPage .vTakeEnd [data-v=resume]{background:#20384f;padding-inline:14px}
+.viewerPage .vTakeEnd [data-v=resume]:hover{background:#355574}
+.viewerPage.cinema{padding:0;background:#060f18}
+.viewerPage.cinema .vBody,.viewerPage.cinema .vBody.longMap{display:flex;flex:1;width:100%;min-height:0}
+.viewerPage.cinema .vBattle{flex:1;width:100%}
+.viewerPage.cinema :is(.vReport,.vStrip,.vZoom,.vCue,.vImpact,.vSmallZoom){display:none}
+.viewerPage.cinema .vStage{width:100%;border:0;box-shadow:none;border-radius:0}
+.viewerPage.cinema .vStage canvas{cursor:grab}
+.viewerPage.cinema :is(.vTop,.vBottom){
+ position:absolute;left:0;right:0;z-index:7;opacity:1;transition:opacity .19s ease;
+ border:0;box-shadow:none;color:white;text-shadow:0 1px 4px #0006
+}
+.viewerPage.cinema .vTop{top:0;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:32px;background:linear-gradient(#020b16db,#020c1788 55%,transparent);pointer-events:none}
+.viewerPage.cinema .vTop button{pointer-events:auto}
+.viewerPage.cinema .vBottom{bottom:0;padding-top:34px;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#051120b8 28%,#020917ec)}
+.viewerPage.cinema :is(.vTitle,.vCounter){color:#effbff}
+.viewerPage.cinema .vSide{background-color:#05101cbb}
+.viewerPage.cinema .vTools [data-v=cinema]{color:#fff;background:#102d40e6;border-color:#9ffbf199}
+.viewerPage.cinema .vNotice{bottom:45%;background:#061425e8}
+.viewerPage.cinema .vHelp,.viewerPage.cinema .vFinish{z-index:9}
+.viewerPage.cinema .vJump{display:flex}
+.viewerPage.cinema.quiet :is(.vTop,.vBottom):not(:focus-visible):not(:has(:focus-visible)){opacity:0;pointer-events:none}
+.viewerPage.cinema.quiet .vTop:not(:has(:focus-visible)) button{pointer-events:none}
+.viewerPage.cinema.quiet .vStage canvas{cursor:none}
+@media(min-width:811px) and (max-width:1160px),(max-height:500px),(max-width:379px){
+ .viewerPage .vTools [data-v=cinema] span{display:none}
+}
+@media(max-width:810px){
+ .viewerPage.cinema .vBottom .vControls{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+ .viewerPage.cinema .vRun{gap:4px}
+ .viewerPage.cinema .vCameras{display:none}
+ .viewerPage.cinema .vJump{justify-content:center;gap:5px}
+ .viewerPage.cinema .vJump button{height:32px;padding-inline:11px}
+ .viewerPage.cinema .vTakeEnd{bottom:max(155px,21%)}
+ .viewerPage.cinema .vTakeEnd span{display:none}
+}
+@media(max-height:500px){
+ .viewerPage.cinema .vTakeEnd{bottom:84px;padding:5px;left:13px;transform:none}
+ .viewerPage.cinema .vTakeEnd span{display:none}
+ .viewerPage.cinema .vTakeEnd button{height:33px;font-size:13px}
+ .viewerPage.cinema .vBottom{padding-top:22px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ .viewerPage.cinema .vCameras{display:none}
+ .viewerPage.cinema .vTop{padding-top:3px}
+ .viewerPage.cinema .vControls{display:flex;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+ .viewerPage.cinema :is(.vTop,.vBottom){transition:none}
+}
