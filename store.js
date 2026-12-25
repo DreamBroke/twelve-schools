@@ -35,13 +35,17 @@ export let active=null
 const changed=()=>window.dispatchEvent(new CustomEvent('league-progress',{detail:!!active}))
 export function planFor(s){
  if(s.trial)return [s.trial]
- if(s.tour)return invitationalPlan(s.config.kind)
+ if(s.tour){
+  if(![12,13,14].includes(s.config.kind))throw Error('战绩数据格式不正确')
+  return invitationalPlan(s.config.kind)
+ }
  return s.boss?challenge(s.config.kind):schedule(s.config.kind)
 }
 export async function begin({config,trial,boss=false,tour=false,previous,build,maps,dataBytes,loadAstra}){
  if(active)throw Error('已有比赛在运行，请先到「战绩」里暂停')
  const s=previous||{id:crypto.randomUUID(),created:Date.now(),config,trial,boss,tour,build,rows:[],elapsed:0}
- if(![12,13].includes(s.config.kind))throw Error('校队与 Astra 的录像已在邀请赛开放')
+ if(s.config.kind===12)throw Error('旧战队仅支持查看战绩和回放，请使用程序参赛。')
+ if(s.config.kind!==13)throw Error('校队与 Astra 的录像已在邀请赛开放')
  if(!isCurrent(s,build))throw Error('联赛已更新，请重新参赛。已保存的录像仍可观看。')
  s.build=build
  const plan=planFor(s)
@@ -73,7 +77,7 @@ export async function begin({config,trial,boss=false,tour=false,previous,build,m
  try{
   s.error=''
   await write(s)
-  worker=new Worker(new URL('./worker.js?v=9',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('./worker.js?v=10',import.meta.url),{type:'module'})
   worker.onerror=e=>fail(e.message||'计算线程未能启动，刷新后重试。')
   worker.onmessage=async({data})=>{
    if(run.ending)return

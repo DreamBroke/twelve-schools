@@ -18,7 +18,7 @@
 早期研究参考了 Mathis Lichtenberger 的 AI Challenge 2011 冠军程序 xathis。
 作者项目　https://github.com/xathis/AI-Challenge-2011-bot
 独立站的裁判与校队策略用 C++ 重新实现，本站未分发 xathis 的源码或程序。
-观赛、教练与编程参赛共用同一份浏览器裁判和校队程序。
+观赛、训练与个人联赛共用同一份浏览器裁判和校队程序。
 
 二　界面与选手运行环境
 

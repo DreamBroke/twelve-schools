@@ -3,7 +3,7 @@ export const root=$('main')
 export const html=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
 export const pad=n=>String(n).padStart(2,'0')
 export const names=['敢平推','非零解','我方有援军','东海酱油厂','人品守恒定律','包分配','临时工','雾里看花','此路是我开','全凭手气','排队勿插队','明天再递推','我的战队','我的程序','Astra']
-export const schools=['榕川大学 · 陈默','北华大学','南川工大','东海理工','西京大学','江城大学','临江理工','海州大学','南岭大学','华原大学','北江工大','中州大学','教练模式','程序参赛','特别邀请']
+export const schools=['榕川大学 · 陈默','北华大学','南川工大','东海理工','西京大学','江城大学','临江理工','海州大学','南岭大学','华原大学','北江工大','中州大学','历史战队','程序参赛','特别邀请']
 export const tactics=['分区博弈搜索','全队资源调度','威胁与支援评估','瓶颈布防','蒙特卡洛采样','组合派兵','人工势场','推测敌方动向','要道争夺','混合博弈','编队协同','动态规划']
 // Local records and replay data are not HTML. Accept only the numeric fields
 // emitted by the engine before building links, score panels and CSV rows.
@@ -36,15 +36,13 @@ export const icon=k=>{
  const path={
  home:'M3 11 12 3 21 11V21H15V14H9V21H3Z',
  watch:'M3 5H21V19H3ZM10 9 15 12 10 15Z',
- coach:'M5 20V9M5 5V4M12 20V16M12 12V4M19 20V12M19 8V4M2 9H8M9 15H15M16 9H22',
- code:'M7 6 1 12 7 18M17 6 23 12 17 18M14 3 10 21',
  stats:'M4 21V13H8V21ZM10 21V4H14V21ZM16 21V9H20V21Z',
  play:'M6 4 20 12 6 20Z', arrow:'M4 12H20M13 5L20 12 13 19',
  book:'M5 3H19V21H5ZM9 8H15M9 12H15',cup:'M6 3H18V8Q18 15 12 15Q6 15 6 8ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V20M7 21H17',
  save:'M12 3V16M6 10 12 16 18 10M4 16V21H20V16',
  copy:'M9 9H21V21H9ZM5 16H3V3H16V5',
  cross:'M5 5L19 19M5 19L19 5',bolt:'M14 2 4 14H11L10 22 20 10H13Z',
- }[k]
+ }[k==='code'?'cup':k]
  return `<svg class="ic" viewBox="0 0 24 24" fill="${k==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 }
 let timer

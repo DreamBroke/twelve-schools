@@ -19,16 +19,17 @@ async function loadPlayer(){
 }
 async function init(data){
  config=data.config
- await Promise.all([loadJudge(data),config.kind===13?loadPlayer():null])
+ if(config.kind!==13)throw Error('请导入参赛程序')
+ await Promise.all([loadJudge(data),loadPlayer()])
 }
 self.onmessage=async ({data})=>{
  try{
   if(data.init)await init(data)
   const m=maps[data.game.map]
-  const guest=js?await js.fromSource(config.code,m.rows,m.cols,bytes):null
+  const guest=await js.fromSource(config.code,m.rows,m.cols,bytes)
   try{
    let last=performance.now()
-   const r=play(m,{...data.game,tune:config.tune},true,guest,turn=>{
+   const r=play(m,data.game,true,guest,turn=>{
     const now=performance.now()
     if(now-last>=120){last=now;postMessage({turn})}
    })

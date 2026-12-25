@@ -1,7 +1,7 @@
 @media(max-width:1130px){
  .bound{width:93%}.sections,.columns{gap:18px}.feature{gap:14px}.feature h3{font-size:17px}.feature p{font-size:12px}
  td,th{padding-inline:7px}.filters{gap:9px}.filters select{max-width:25%;font-size:13px}
- .setup,.config,.prose{padding:20px}.ranking,.results{grid-template-columns:minmax(0,1fr) minmax(330px,.8fr)}
+ .setup,.prose{padding:20px}.ranking,.results{grid-template-columns:minmax(0,1fr) minmax(330px,.8fr)}
  .team{gap:6px}.record div{padding:0 16px}
 }
 @media(max-width:960px){
@@ -49,10 +49,8 @@
  .maplabel,.time{font-size:12px}.maplabel{text-align:right;grid-area:2/1}.fixture .time{text-align:left;grid-area:2/3}
  .fixture .ic{grid-area:2/2;justify-self:center;width:13px;height:13px}
  #pages{font-size:12px}#pages .btn{padding-inline:10px;min-height:38px}
- .setup,.config,.prose,.strategy,.help,.library,.explainer{padding:16px}
- .pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pills button{padding:8px 2px}
- .slider{padding:11px 0 7px}.slider p{font-size:13px}.slider input{height:34px;margin:0}.slider input::-webkit-slider-thumb{width:24px;height:24px}
- .slider label{font-size:16px}.join{gap:12px}.join .btn,.band .btn{width:100%}
+ .setup,.prose,.strategy,.help,.library,.explainer{padding:16px}
+ .join{gap:12px}.join .btn,.band .btn{width:100%}
  .studio .setup{display:block}.copybar .btn{padding-inline:12px;min-height:42px;font-size:14px}
  .editbar{padding:6px 12px;gap:11px}.editbar button{font-size:13px;min-height:38px}
  .filename{font-size:12px;gap:6px}
@@ -180,16 +178,11 @@
 @media(max-width:960px){
  .studioLinks{display:flex;margin-bottom:13px;gap:10px}
  .studioLinks button{flex:1;background:#e5edfa;color:#144caa;min-height:42px;border-radius:8px;display:flex;align-items:center;gap:8px;justify-content:center;font-weight:650}
- .studio .config{gap:0 16px}
  .setup #grid{max-height:none}
  .studio .setup,.studio .join{scroll-margin-bottom:80px}
 }
 @media(max-width:740px){
  .title:has(+.studioLinks){margin-bottom:10px;gap:5px}
- .studio .config{display:block}
- .config .slider{padding-block:9px 5px}
- .config .slider p{margin:1px 0}
- .config .slider:nth-last-child(2){border-bottom:1px solid var(--line);padding-bottom:5px}
  .studio .join p{font-size:12px}
  .scorebox #watchTrial{width:100%}
  .results>section:nth-child(2){grid-row:1}

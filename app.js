@@ -1,8 +1,8 @@
-import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validGame,validReplay,download} from './ui.js?v=10'
+import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validGame,validReplay,download} from './ui.js?v=11'
 import {standings,invitationalTable} from './engine.js?v=5'
 import {games,league,astra,maps,kit,fixture,recording,tourRows} from './replays.js?v=9'
 
-const items=[['home','首页'],['watch','观赛厅'],['coach','当教练'],['code','写程序'],['stats','战绩']]
+const items=[['home','首页'],['watch','观赛厅'],['code','参加比赛'],['stats','战绩']]
 const nav=$('nav')
 nav.innerHTML=items.map(([id,label])=>`<a href="#${id}" data-key="${id}">${icon(id)}${label}</a>`).join('')
 $('.rules').innerHTML=icon('book')+'赛题规则'
@@ -23,8 +23,8 @@ function home(d){
  root.innerHTML=`<section class="hero"><div class="bound heroBody">
  <div class="eyebrow"><i></i><button id="year">2013</button> / 高校机甲邀请赛${access()}</div>
  <h1>十二校联赛</h1>
- <p>${names[top[0].i]}夺冠，陈默第${['一','二','三'][rank-1]||rank}。<br>如果你带队参赛，能排第几？</p>
- <div class="line"><a href="#watch" class="btn primary">${icon('play')}看比赛</a><a href="#coach" class="btn glass">${icon('coach')}当教练</a><a href="#code" class="btn glass">${icon('code')}写程序</a></div>
+ <p>${names[top[0].i]}夺冠，陈默第${['一','二','三'][rank-1]||rank}。<br>换你的程序上场，能排第几？</p>
+ <div class="line"><a href="#watch" class="btn primary">${icon('play')}看比赛</a><a href="#code" class="btn glass">${icon('cup')}参加比赛</a></div>
  <div class="metrics"><b>12</b> 校队<i></i><b>1,584</b> 对局<i></i><b>${d.cup.reduce((t,r)=>t+r[2],0).toLocaleString('en-US')}</b> 回合</div>
  <a class="spotlight" href="#film/8/162/3d/clash-175/cinema"><span class="spotPlay">${icon('play')}</span><div><small>电影特写　/　第 09 局</small><strong>${names[blue]} <em>VS</em> ${names[red]}</strong></div>${icon('arrow')}</a>
  </div></section>
@@ -32,7 +32,7 @@ function home(d){
  <section>${head('名场面',more('watch','全部录像'))}
  <div class="highlights">${highlights.map(([i,t,h,p,shot],j)=>`<a class="feature panel" href="#film/${i}/${t}"><div class="featureArt shot${shot}"><span>0${j+1}</span>${icon('play')}</div><div><small>${schools[games[i].teams[0]].split(' ')[0]}　<span>VS</span>　${schools[games[i].teams[1]].split(' ')[0]}</small><h3>${h}</h3><p>${p}</p></div></a>`).join('')}</div></section>
  <section>${head('联赛积分榜',more('watch/board','完整排名'))}${table(top,true,false,i=>'watch/'+i)}</section></div>
- <div class="bound band spread"><div><h2>指挥第十三支战队</h2><p>调好采矿、进攻、守家和集结偏好，每所学校各打 24 局。</p></div><div class="line"><a class="btn" href="#coach">设置战术 ${icon('arrow')}</a></div></div>`
+ <div class="bound band spread"><div><h2>成为第十三支战队</h2><p>自己写程序，或让 AI 实现你的策略。与每支校队各打 24 局，看看你能排第几。</p></div><div class="line"><a class="btn" href="#code">参加比赛 ${icon('arrow')}</a></div></div>`
  let signals=0
  $('#year').onclick=()=>{if(++signals===3){$('#toast').hidden=true;location.hash='astra'}else toast(signals===1?'收到一段来自未来的信号　· ○ ○':'正在接通　· · ○')}
 }
@@ -75,10 +75,10 @@ function special(d,x,args){
  </section>
  <section id="entry" class="panel enlist" hidden>
  <div><h2>单挑 Astra</h2><p>12 张正式地图，换边交手 24 局。</p>
- <div class="line"><a class="btn" href="#coach/astra">当教练</a><a class="btn light" href="#code/astra">用我的程序</a></div></div>
+ <div class="line"><a class="btn" href="#code/astra">单挑 Astra</a></div></div>
  <div><h2>挑战十二校和 Astra</h2><p>打完 312 局，查看你在 14 支队伍里的排名。</p>
- <div class="line"><a class="btn" href="#coach/all">带队挑战</a><a class="btn light" href="#code/all">写程序参赛</a></div></div>
- <small>你的程序和战术只在本机运行。已经完赛？从<a class="inlineLink" href="#stats">我的战绩</a>继续挑战。</small></section>
+ <div class="line"><a class="btn" href="#code/all">挑战 13 队</a></div></div>
+ <small>选好赛制后，导入你的程序。程序只在本机运行。已参加过比赛？从<a class="inlineLink" href="#stats">我的战绩</a>继续挑战。</small></section>
  ${tabs('astra',rank,'<button id="export" class="more">'+icon('save')+'导出战绩</button>','邀请赛')}
  <div class="tourGrid"><aside class="panel opponents">${head('对手','<small>Astra 胜 / 平 / 负</small>')}
  ${[[-1,rows],...byTeam].map(([i,set])=>`<button class="duel spread" data-school="${i}">${i===-1?'<strong>全部校队</strong>':team(i)}<span>${[1,0,-1].map(n=>'<b>'+set.filter(g=>g.outcome===n).length+'</b>').join(' / ')}</span></button>`).join('')}</aside>
@@ -174,8 +174,8 @@ function rules(kit){
   const text=html(l.replace(/^#+\s*/,'' )).replaceAll('\n','<br>')
   return l.startsWith('## ')?'<h2>'+text+'</h2>':l.startsWith('### ')?'<h3>'+text+'</h3>':l.startsWith('# ')?'':'<p>'+text+'</p>'
  }).join('')
- root.innerHTML=title('赛题规则','机甲攻防 · 根据第四集场景和裁判整理，建模设问为补写。','<a class="btn" href="#code">'+icon('code')+'打开编辑器</a>')+
- `<div class="rulegrid"><aside class="panel help"><h3>写程序参赛</h3><p>让 AI 把全部策略写进一个 decide.js 文件。只读己方视野，每局重置，单回合限 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面和 AI 指令</button><a class="btn light" href="./problem.txt?v=3" download="机甲攻防.txt">下载完整纯文本</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
+ root.innerHTML=title('赛题规则','机甲攻防 · 根据第四集场景和裁判整理，建模设问为补写。','<a class="btn" href="#code">'+icon('cup')+'参加比赛</a>')+
+ `<div class="rulegrid"><aside class="panel help"><h3>如何参赛</h3><p>网页参赛只需一个 JavaScript 文件，无需提交报告。你可以自己写，也可以复制题面发给 AI，让它按你的思路生成 decide.js。</p><p>程序只能读取己方视野，每局重置，每回合限时 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><a class="btn light" href="./problem.txt?v=3" download="机甲攻防.txt">下载完整纯文本</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
  <article class="panel prose"><h2>先读懂比分</h2><p>保有一座基地得 1 分，拆掉敌军一座基地得 2 分。开局各有一座基地时，若你攻破对方并守住己方，比分就是 3 比 0。击毁机甲不直接得分。</p><p>观赛、训练和参赛共用同一套裁判和校队程序。个人联赛沿用观赛厅的全部校际赛果。网页 JavaScript 程序报错或超时将暂停，出错场次不计分。</p>${markup(kit.task)}<h2 id="api">网页 JavaScript 接口</h2>${markup(kit.guide)}<h3>最小程序</h3><pre>function decide(s) {
   return []  // 全员停留
 }</pre></article></div>`
@@ -217,7 +217,7 @@ function speed(){
 }
 function about(){
  root.innerHTML=title('关于联赛','2013 是剧情年份。学校与角色均为虚构。')+
- `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。陈默把可能交火的机甲分成小组，逐组推演攻守。北华还会比较全队的采矿路线，给不同的机甲分派任务。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>参加常规联赛时，你与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
+ `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。陈默把可能交火的机甲分成小组，逐组推演攻守。北华还会比较全队的采矿路线，给不同的机甲分派任务。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>你可以自己写程序，也可以让 AI 把你的策略写成程序。参加个人联赛时，你的程序与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
@@ -228,8 +228,8 @@ async function terrain(mapId){
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
  return prepareVenue(grids[mapId],mapId)
 }
-const participant=()=>import('./enter.js?v=10')
-const records=()=>import('./store.js?v=9')
+const participant=()=>import('./enter.js?v=11')
+const records=()=>import('./store.js?v=10')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
 async function localReplay(args){
  const idx=Number(args[1]),id=args[0]
@@ -266,8 +266,15 @@ function restore(){
 async function render(){
  const n=++revision
  clean?.();clean=null
- const [k,...args]=location.hash.slice(1).split('/')
- const route=k||'home',view=isView(route)
+ // Keep bookmarks for the retired entry, including the two invitational formats.
+ let [route,...args]=location.hash.slice(1).split('/')
+ if(route==='coach'){
+  route='code'
+  const mode=['astra','all'].includes(args[0])?'/'+args[0]:''
+  history.replaceState(null,'','#code'+mode)
+ }
+ route||='home'
+ const view=isView(route)
  const prev=seen
  seen=true
  document.body.classList.toggle('inViewer',view)
@@ -312,7 +319,7 @@ async function render(){
     render()
    }
    clean=viewer({root,...data,map:grids[data.mapId],back,turn,viewFlags,team,names,goTo,createRadar,createLayers,venue})
-  }else if(['coach','code','stats'].includes(route)){
+  }else if(['code','stats'].includes(route)){
    const [[{studio,scorecard},,grid,d],guide]=await Promise.all([loadStudio(),route==='code'?kit():null])
    if(n!==revision)return
    const data={...d,...grid}
@@ -351,7 +358,7 @@ function warm(a){
    if(game)tasks.push(recording(game),terrain(game.map))
   }
   Promise.allSettled(tasks)
- }else if(route==='coach'||route==='code'||route==='stats'){
+ }else if(route==='code'||route==='stats'){
   Promise.allSettled([loadStudio(),route==='code'?kit():null])
  }else if(route==='astra')astra().catch(()=>{})
  else if(route==='rules')kit().catch(()=>{})

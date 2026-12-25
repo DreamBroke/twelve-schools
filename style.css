@@ -12,8 +12,8 @@ h1,h2,h3{font-weight:760;line-height:1.35}h1{font-size:34px}h2{font-size:23px}h3
 .red{color:#c8374a}
 .ic{width:19px;height:19px;flex:none;vertical-align:middle}
 .bound{width:min(90%,1180px);margin:auto}.pad{padding:38px 0 70px}
-.head,.spread,.line,nav,.brand,.btn,.rules,.more,.team,.metrics,.eyebrow,.join,.record,.filters,.switch,.pills{display:flex;gap:14px;align-items:center}
-.line,.spread,.filters,.pills{flex-wrap:wrap}.spread,.join{justify-content:space-between}.team,.btn,.more,.rules{display:inline-flex;gap:8px;vertical-align:middle;white-space:nowrap}
+.head,.spread,.line,nav,.brand,.btn,.rules,.more,.team,.metrics,.eyebrow,.join,.record,.filters,.switch{display:flex;gap:14px;align-items:center}
+.line,.spread,.filters{flex-wrap:wrap}.spread,.join{justify-content:space-between}.team,.btn,.more,.rules{display:inline-flex;gap:8px;vertical-align:middle;white-space:nowrap}
 .team{font-weight:650;line-height:1.35}.team small,.bout small{display:block;font-weight:400;font-size:12px;margin-top:3px}
 .panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 7px #203c7004;overflow:hidden}
 .btn{background:var(--blue);color:white;font-weight:650;min-height:46px;padding:0 23px;border-radius:9px;justify-content:center;cursor:pointer}
@@ -99,21 +99,13 @@ th:nth-child(2),td:nth-child(2){text-align:left}td:last-child{color:#184ec5;font
 .strategy a>span+span,.duel>span+span{font-size:14px;color:var(--soft)}
 .strategy .ic,.duel .ic{width:15px;margin-left:5px}
 .studio{grid-template-columns:minmax(0,1.85fr) minmax(350px,1fr);align-items:start;gap:24px}
-.setup,.config,.help,.explainer,.library,.welcome{padding:24px}
+.setup,.help,.explainer,.library,.welcome{padding:24px}
 .setup label{display:block;font-size:14px;color:#415572;margin-top:14px}
 .setup select,.setup input{display:block;width:100%;margin-top:6px;color:#102648}
 .setup small{font-size:13px;display:block;margin-top:5px}
 .halves{flex-wrap:nowrap;gap:10px}.halves>*{min-width:0;flex:1}.halves label:first-child{flex:1.55}
 #grid{width:100%;display:block;border-radius:9px;margin-top:16px}
 .trial{width:100%;margin:18px 0 0}.note{font-size:13px;line-height:1.7;margin:10px 0 0}
-.pills{gap:10px;margin:18px 0 4px}
-.pills button{padding:8px 15px;font-size:14px;border:1px solid var(--line);border-radius:9px;font-weight:600;color:#425a73}
-.pills button[aria-pressed=true]{background:#e6f0ff;color:#174dbf;border-color:#8fb7ff}
-.slider{padding:15px 0 11px;border-bottom:1px solid var(--line)}
-.slider:last-child{padding-bottom:0;border:0}
-.slider label{font-size:17px;font-weight:680}.slider p{font-size:14px}.slider output{font-weight:700;font-size:18px;color:var(--blue)}
-.slider input{appearance:none;display:block;height:26px;cursor:pointer;width:100%;margin:3px 0 0;background:linear-gradient(90deg,#2064ef var(--fill),#dfebfa var(--fill)) no-repeat center/100% 6px;accent-color:var(--blue);touch-action:pan-y}
-.slider input::-webkit-slider-thumb{appearance:none;border-radius:50%;width:20px;height:20px;background:#fff;border:5px solid var(--blue);box-shadow:0 1px 4px #1a549932}
 .join{margin:17px 0 0;padding:20px 24px;flex-wrap:wrap}
 .join p{font-size:13px}
 .editor{min-width:0}
@@ -264,26 +256,17 @@ tr:has(.rowLink):hover{background:#edf5ff}
 .formats button[aria-pressed=true]{border-color:var(--mint);background:#52e9cb20;color:#7fffe3;font-weight:700}
 .formats small{display:block;font-size:12px;color:inherit;font-weight:400}
 .results .library .halves select{min-width:0}
-/* Strategy and live progress */
+/* Entry and live progress */
 .studio .setupTitle{grid-column:1/-1;gap:9px}
 .setupTitle .trial,.studio .setupTitle .trial{width:auto;margin:0;min-height:40px;padding-inline:15px;font-size:14px}
 .studioLinks{display:none}
 #watchTrial{font-size:14px;padding:0 15px;min-height:39px}
 #finalTable:not(:empty){margin-bottom:23px}
 .studio .setup,.studio .join{scroll-margin-block-start:14px}
-.studio .config{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 27px}
-.config>.spread,.config>.pills{grid-column:1/-1}
-.config .slider{padding-block:15px 10px;display:grid;grid-template-rows:auto 1fr auto auto}
-.config .slider:nth-last-child(2),.config .slider:last-child{border-bottom:none;padding-bottom:0}
-.config .slider input{min-width:0}
-.config .slider p{font-size:13px;margin:3px 0 8px}
-.config .slider .spread{gap:5px}
 .setup #grid{max-height:166px}
 .title .more{min-height:34px}
 @media(min-width:961px) and (max-width:1190px){
  .studio{grid-template-columns:minmax(0,1.6fr) minmax(295px,1fr);gap:16px}
- .studio .config,.studio .setup{padding:18px}
- .studio .pills button{padding-inline:11px}
- .studio .pills{gap:7px}
+ .studio .setup{padding:18px}
  .join{padding:18px}
 }
