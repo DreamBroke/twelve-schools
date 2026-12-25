@@ -250,18 +250,8 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=15')
+const viewerModule=()=>import('./viewer.js?v=16')
 const chartModule=()=>import('./radar.js?v=15')
-let cameraRetry=0
-async function cameraModule(){
- // Failed dynamic imports can be cached until navigation. Only retry on a new request.
- try{
-  return await (cameraRetry?import('./field.js?v=8&retry='+cameraRetry):import('./field.js?v=8'))
- }catch{
-  cameraRetry++
-  throw Error('3D 赛场载入失败，请检查网络后重试。')
- }
-}
 async function terrain(mapId){
  if(mapId==null)return
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
@@ -338,8 +328,9 @@ async function render(){
   if(view){
    const recording=route==='local'?localReplay(args):publicReplay(route,args)
    const venueTask=route==='local'?recording.then(data=>terrain(data.mapId)):terrain(fixture(route,args)?.map)
+   const ui=viewerModule()
    const [{viewer},{createLayers},{maps:grids},data,venue,{createField}]=await Promise.all([
-    viewerModule(),chartModule(),maps(),recording,venueTask,cameraModule()
+    ui,chartModule(),maps(),recording,venueTask,ui.then(m=>m.loadCamera())
    ])
    if(n!==revision)return
    if(!validReplay(data.film))throw Error('录像格式不正确')

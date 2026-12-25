@@ -198,7 +198,36 @@ export const shotLength=e=>e.label==='破城'?2.9375:1.375
 export const shotSpeed=r=>r< -1?.5:r< -.5||r>=.5?.25:.125
 export const shotTime=r=>r< -1?(r+1)*320-960:r< -.5?(r+.5)*640-640:r<.5?r*1280:(r-.5)*640+640
 export const shotTurn=ms=>ms< -960?(ms+960)/320-1:ms< -640?(ms+640)/640-.5:ms<640?ms/1280:(ms-640)/640+.5
-export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createField,createLayers,venue,onError}){
+let cameraRetry=0
+export async function loadCamera(){
+ // Failed dynamic imports can be cached until navigation. Only retry on a new request.
+ try{
+  return await (cameraRetry?import('./field.js?v=8&retry='+cameraRetry):import('./field.js?v=8'))
+ }catch{
+  cameraRetry++
+  throw Error('3D 赛场载入失败，请检查网络后重试。')
+ }
+}
+// A tab opened before this release can fetch the viewer for the first time
+// after an update. Those callers pass no 3D factory or error handler.
+export function viewer(options){
+ if(options.createField)return mount(options)
+ const {root,back}=options
+ let closed=false,dispose
+ function onError(){
+  if(closed)return
+  dispose?.()
+  dispose=null
+  root.innerHTML='<div class="loading" role="alert">3D 赛场加载失败，请刷新页面。<div class="line"><button id="retry" class="btn">刷新页面</button><button id="leave" class="btn light">返回</button></div></div>'
+  root.querySelector('#retry').onclick=()=>location.reload()
+  root.querySelector('#leave').onclick=back
+ }
+ loadCamera().then(({createField})=>{
+  if(!closed)dispose=mount({...options,createField,onError})
+ }).catch(onError)
+ return ()=>{closed=true;dispose?.()}
+}
+function mount({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createField,createLayers,venue,onError}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
  board.mapId=mapId
  const $=s=>root.querySelector(s)
@@ -636,6 +665,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   function start(){
     if(disposed)return
     preparing=false
+    $('.vOpening').hidden=true
     root.classList.toggle('preparing',false)
     camera(startView);fullscreen()
     if(cell>=0&&cell<board.rows*board.cols){
