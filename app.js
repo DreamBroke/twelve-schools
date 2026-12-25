@@ -1,6 +1,6 @@
 import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validGame,validReplay,download} from './ui.js?v=11'
 import {standings,invitationalTable} from './engine.js?v=5'
-import {games,league,astra,maps,kit,fixture,recording,tourRows} from './replays.js?v=9'
+import {games,league,astra,maps,kit as loadKit,fixture,recording,tourRows} from './replays.js?v=9'
 
 import {showGrid} from './duels.js?v=1'
 import {highlights,filmPath} from './highlights.js?v=1'
@@ -192,16 +192,24 @@ function watch(d,args){
  $('#resetFilters').onclick=()=>{for(const s of document.querySelectorAll('.filters select'))s.value=-1;draw()}
  draw(q[3])
 }
+async function kit(){
+ const data=await loadKit()
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.prompt))
+ if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!=='aaab5e273b9c5aefb75adff454c8be25aa82fb35739d7574bc2e3e9a26c8debd')
+  throw Error('题面校验未通过，请勿复制或下载，刷新后重试。')
+ return data
+}
 function rules(kit){
  const markup=s=>s.split(/\n{2,}/).map(l=>{
   const text=html(l.replace(/^#+\s*/,'' )).replaceAll('\n','<br>')
   return l.startsWith('## ')?'<h2>'+text+'</h2>':l.startsWith('### ')?'<h3>'+text+'</h3>':l.startsWith('# ')?'':'<p>'+text+'</p>'
  }).join('')
  root.innerHTML=title('赛题规则','机甲攻防 · 根据第四集场景和裁判整理，建模设问为补写。','<a class="btn" href="#code">'+icon('cup')+'参加比赛</a>')+
- `<div class="rulegrid"><aside class="panel help"><h3>如何参赛</h3><p>网页参赛只需一个 JavaScript 文件，无需提交报告。你可以自己写，也可以复制题面发给 AI，让它按你的思路生成 decide.js。</p><p>程序只能读取己方视野，每局重置，每回合限时 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><a class="btn light" href="./problem.txt?v=3" download="机甲攻防.txt">下载完整纯文本</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
+ `<div class="rulegrid"><aside class="panel help"><h3>如何参赛</h3><p>网页参赛只需一个 JavaScript 文件，无需提交报告。可以自己写，也可以复制完整题面发给 AI，生成 decide.js。</p><p>程序只能读取己方视野，每局重置，每回合限时 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><button class="btn light" id="problemText">下载完整纯文本</button><a class="more" href="#code/practice">用编程助手本地试跑 →</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
  <article class="panel prose"><h2>先读懂比分</h2><p>保有一座基地得 1 分，拆掉敌军一座基地得 2 分。开局各有一座基地时，若你攻破对方并守住己方，比分就是 3 比 0。击毁机甲不直接得分。</p><p>观赛、训练和参赛共用同一套裁判和校队程序。个人联赛沿用观赛厅的全部校际赛果。网页 JavaScript 程序报错或超时将暂停，出错场次不计分。</p>${markup(kit.task)}<h2 id="api">网页 JavaScript 接口</h2>${markup(kit.guide)}<h3>最小程序</h3><pre>function decide(s) {
   return []  // 全员停留
 }</pre></article></div>`
+ $('#problemText').onclick=()=>download('机甲攻防.txt',kit.prompt)
  $('#jump').onclick=()=>$('#api').scrollIntoView()
  $('#prompt').onclick=async()=>{try{await navigator.clipboard.writeText(kit.prompt);toast('题面与指令已复制')}catch{toast('未能写入剪贴板，请下载完整纯文本。')}}
 }
@@ -251,7 +259,7 @@ async function terrain(mapId){
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
  return prepareVenue(grids[mapId],mapId)
 }
-const participant=()=>import('./enter.js?v=12')
+const participant=()=>import('./enter.js?v=13')
 const records=()=>import('./store.js?v=10')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
 async function localReplay(args){
