@@ -2,7 +2,7 @@ export const $=q=>document.querySelector(q)
 export const root=$('main')
 export const html=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
 export const pad=n=>String(n).padStart(2,'0')
-export const names=['敢平推','北华梦之队','我方有援军','东海酱油厂','人品守恒定律','包分配','临时工','雾里看花','此路是我开','全凭手气','排队勿插队','明天再递推','我的战队','我的程序','Astra']
+export const names=['敢平推','非零解','我方有援军','东海酱油厂','人品守恒定律','包分配','临时工','雾里看花','此路是我开','全凭手气','排队勿插队','明天再递推','我的战队','我的程序','Astra']
 export const schools=['榕川大学 · 陈默','北华大学','南川工大','东海理工','西京大学','江城大学','临江理工','海州大学','南岭大学','华原大学','北江工大','中州大学','教练模式','程序参赛','特别邀请']
 export const tactics=['分区博弈搜索','全队资源调度','威胁与支援评估','瓶颈布防','蒙特卡洛采样','组合派兵','人工势场','推测敌方动向','要道争夺','混合博弈','编队协同','动态规划']
 // Local records and replay data are not HTML. Accept only the numeric fields

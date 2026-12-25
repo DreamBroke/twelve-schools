@@ -1,4 +1,4 @@
-import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validGame,validReplay,download} from './ui.js?v=9'
+import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,head,title,pad,options,choices,isSessionId,validGame,validReplay,download} from './ui.js?v=10'
 import {standings,invitationalTable} from './engine.js?v=5'
 import {games,league,astra,maps,kit,fixture,recording,tourRows} from './replays.js?v=9'
 
@@ -14,6 +14,7 @@ function reveal(){
 const access=()=>invited()?'<a class="starLink" href="#astra"><span aria-hidden="true">✦</span> Astra 邀请赛</a>':''
 function home(d){
  const board=standings(d.cup),top=board.slice(0,5),rank=board.find(t=>t.i===0).rank
+ const [blue,red]=games[8].teams
  const highlights=[
   [22,84,'一台机甲，连拆三座基地','陈默先丢一座基地，49 号从第 88 回合开始反击',1],
   [23,61,'换边后，北华怎么打？','同一张图，北华 24 号离第一座基地只差 11 回合',2],
@@ -25,7 +26,7 @@ function home(d){
  <p>${names[top[0].i]}夺冠，陈默第${['一','二','三'][rank-1]||rank}。<br>如果你带队参赛，能排第几？</p>
  <div class="line"><a href="#watch" class="btn primary">${icon('play')}看比赛</a><a href="#coach" class="btn glass">${icon('coach')}当教练</a><a href="#code" class="btn glass">${icon('code')}写程序</a></div>
  <div class="metrics"><b>12</b> 校队<i></i><b>1,584</b> 对局<i></i><b>${d.cup.reduce((t,r)=>t+r[2],0).toLocaleString('en-US')}</b> 回合</div>
- <a class="spotlight" href="#film/8/162/3d/clash-175/cinema"><span class="spotPlay">${icon('play')}</span><div><small>电影特写　/　第 09 局</small><strong>北华梦之队 <em>VS</em> 敢平推</strong></div>${icon('arrow')}</a>
+ <a class="spotlight" href="#film/8/162/3d/clash-175/cinema"><span class="spotPlay">${icon('play')}</span><div><small>电影特写　/　第 09 局</small><strong>${names[blue]} <em>VS</em> ${names[red]}</strong></div>${icon('arrow')}</a>
  </div></section>
  <div class="bound sections">
  <section>${head('名场面',more('watch','全部录像'))}
@@ -227,7 +228,7 @@ async function terrain(mapId){
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
  return prepareVenue(grids[mapId],mapId)
 }
-const participant=()=>import('./enter.js?v=9')
+const participant=()=>import('./enter.js?v=10')
 const records=()=>import('./store.js?v=9')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
 async function localReplay(args){

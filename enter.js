@@ -1,4 +1,4 @@
-import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,choices,terrain,table,mapName,download,validTune,validSession} from './ui.js?v=9'
+import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,choices,terrain,table,mapName,download,validTune,validSession} from './ui.js?v=10'
 import {active,begin,pause,sessions,getSession,isCurrent,planFor} from './store.js?v=9'
 import {standings,invitationalTable} from './engine.js?v=5'
 import {LIMIT,drafts,fileName,sourceText,validate} from './program.js?v=9'
