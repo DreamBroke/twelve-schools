@@ -8,7 +8,7 @@
  .sections,.columns,.rulegrid{grid-template-columns:minmax(0,1fr);gap:26px}
  .highlights{grid-template-columns:repeat(3,minmax(0,1fr))}.feature{height:auto;display:block;padding:0}
  .featureArt{height:112px}.feature>div:last-child{padding:12px}.feature h3{font-size:16px}.feature small{font-size:12px}
- .feature p{display:none}.featureArt .ic{width:40px;height:40px}
+ .feature p{display:none}.featureArt .ic{width:26px;height:26px}
  .head{gap:26px;min-height:64px}nav{gap:21px}.brand{font-size:18px}
  .hero:before{left:10%;background-position:50% center}.hero:after{background:linear-gradient(90deg,#061327 10%,#061327e8 25%,#06132700 66%),linear-gradient(0deg,#031227cf,#00163800 45%)}
  .help{position:static}.help .btn{width:auto;margin-right:9px}.help .more{display:flex;margin-bottom:0}
@@ -35,7 +35,7 @@
  .metrics{font-size:12px;gap:5px}.metrics b{font-size:17px}.metrics i{margin:0 6px;height:11px}
  .sections{margin:21px auto;gap:24px}.highlights{display:grid;grid-template-columns:1fr;gap:10px}.headrow{margin-bottom:11px}
  .feature{display:grid;grid-template-columns:26% 1fr;padding:0 10px 0 0;gap:14px}.feature>div:last-child{padding:10px 0}
- .featureArt{height:100%;min-height:92px}.featureArt span{font-size:14px;left:7px;top:6px}.feature p{display:block}.feature h3{margin:2px 0 3px}.featureArt .ic{width:31px;height:31px;padding:7px 6px 7px 9px}
+ .featureArt{height:100%;min-height:92px}.featureArt span{font-size:14px;left:7px;top:6px}.feature p{display:block}.feature h3{margin:2px 0 3px}.featureArt .ic{width:21px;height:21px;padding:5px 4px 5px 6px;right:5px;bottom:5px}
  .panel,.band,.join,.scorebox{border-radius:12px}.band,.join,.scorebox{padding:18px}.band{margin-bottom:30px;gap:16px}
  td,th{padding:0 5px;font-size:13px}th{height:39px;font-size:12px}
  td,.brief td{height:58px}.place{font-size:13px;width:21px;height:22px}.team svg{width:22px}.team small{font-size:11px}
@@ -196,4 +196,36 @@
  .studioLinks button{font-size:13px}
  .duel .team{font-size:13px}
  .duel .duelScore{font-size:12px}
+}
+
+@media(max-width:740px){
+ .feature{grid-template-columns:30% minmax(0,1fr);gap:11px}
+ .tabs{gap:8px;align-items:baseline}
+ .tabs .line{gap:clamp(10px,3.5vw,22px);flex-wrap:nowrap}
+ .tabs .line a{margin:0;white-space:nowrap;font-size:clamp(13px,3.8vw,16px)}
+ .tabs .more{margin-left:auto;font-size:12px}
+ .tabs small,.tabs .more .ic{display:none}
+ .tourNumbers{gap:7px}
+ .tourNumbers a{font-size:14px;padding:2px 9px;gap:5px;min-height:43px}
+ .tourNumbers b{font-size:23px}
+ .tourNumbers .ic{width:13px}
+ .pairRow{gap:6px;padding-inline:10px}
+ .pairRow>span:nth-child(2){min-width:88px;font-size:14px}
+ .gridIntro{gap:7px;font-size:13px}
+ .heatKey{font-size:11px}
+ .heatKey span{padding:2px 8px}
+ .resultTabs{margin-top:16px}
+ .pairList select{font-size:14px}
+}
+@media(max-width:389px){
+ .tourNumbers a{padding:2px 7px;gap:4px}
+ .tourNumbers .ic{width:12px}
+ .tourNumbers b{font-size:21px}
+ .tabs .line{gap:9px}
+ .tabs .more{font-size:11px}
+ .feature{gap:8px}
+ .feature h3{font-size:14px}
+ .pairRow .team{font-size:13px;gap:4px}
+ .pairRow .team svg{width:20px}
+ .pairRow>span:nth-child(2){min-width:74px;font-size:13px}
 }

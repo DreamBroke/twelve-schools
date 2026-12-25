@@ -56,11 +56,11 @@ footer{font-size:13px;padding:24px 0 32px;color:#5b7089;border-top:1px solid var
 .headrow{margin-bottom:16px;min-height:32px}
 .highlights{display:grid;gap:12px}
 .feature{display:grid;align-items:center;grid-template-columns:27% auto;gap:20px;padding-right:14px;height:118px}
-.featureArt{height:100%;position:relative;display:flex;align-items:center;justify-content:center;background:#0a3254 url('./city.jpg') 63% center/cover}
-.featureArt:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#0409328c,#0c254233)}
-.featureArt span{font:italic 800 17px Arial;position:absolute;top:9px;left:12px;color:white;z-index:1}
-.featureArt .ic{position:relative;z-index:1;width:36px;height:36px;padding:9px 7px 9px 10px;border-radius:50%;background:#051c39a1;border:1px solid #ffffffb3;color:white}
-.shot0{background-image:url('./opening.jpg')}.shot1{background-image:url('./tower.jpg')}.shot2{background-image:url('./counter.jpg')}
+.featureArt{height:100%;position:relative;background:#0a3254;isolation:isolate;overflow:hidden}
+.featureArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.featureArt:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#021633ab,transparent 32%,transparent 75%,#02163388)}
+.featureArt span{font:italic 800 16px Arial;position:absolute;top:8px;left:10px;color:white;z-index:1;text-shadow:0 1px 4px #041635}
+.featureArt .ic{position:absolute;right:8px;bottom:8px;z-index:1;width:26px;height:26px;padding:6px 5px 6px 7px;border-radius:50%;background:#051c39b8;color:white;border:1px solid #ffffffad}
 .feature small{color:var(--soft)}.feature small span{font:700 11px Arial;color:#8799ad}
 .feature h3{margin:4px 0}.feature p{font-size:13px}
 .feature:hover{border-color:#89b4ff}.feature:hover .ic{background:var(--blue)}
@@ -217,9 +217,14 @@ tr:has(.rowLink):hover{background:#edf5ff}
 .signal h1{font:700 clamp(52px,5vw,80px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:8px 0 13px}
 .signal h1 span{font:750 clamp(25px,2.5vw,35px)/1.2 "Microsoft YaHei",sans-serif;letter-spacing:.055em;vertical-align:12%;margin-left:5px}
 .tourTotal{color:#d2e1ff;font-size:14px}
-.tourNumbers{font-size:16px;color:#c9d7f8;line-height:1.2;word-spacing:.13em;margin-bottom:22px}
-.tourNumbers b{font:bold 29px/1.18 Arial;color:white}
-.tourNumbers b:first-child{color:#82f8e1}
+.tourNumbers{display:flex;gap:10px;margin-bottom:20px}
+.tourNumbers a{display:flex;align-items:center;gap:6px;padding:2px 12px;min-height:47px;background:#18284b88;border:1px solid #96abd34a;border-radius:10px;color:#e1e8ff;font-size:15px}
+.tourNumbers b{font:bold 27px/1.15 Arial;color:white}
+.tourNumbers .quick-win b{color:#82f8e1}
+.tourNumbers .quick-loss b{color:#ffafb1}
+.tourNumbers .ic{width:15px;opacity:.83}
+.tourNumbers a:hover,.tourNumbers a[aria-current]{background:#435b89a8;border-color:#aac5ff;color:white}
+.matchTools,.resultTabs,#filter{scroll-margin-top:16px}
 .invitation,.enlist{display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap;margin:22px 0;padding:25px 30px}
 .invitation p,.enlist p{color:#d0dcfa;margin-top:6px;font-size:14px}
 .invitation small{color:var(--mint);font-weight:600;letter-spacing:.08em}
@@ -269,4 +274,56 @@ tr:has(.rowLink):hover{background:#edf5ff}
  .studio{grid-template-columns:minmax(0,1.6fr) minmax(295px,1fr);gap:16px}
  .studio .setup{padding:18px}
  .join{padding:18px}
+}
+
+/* Cross table. The row always owns the displayed record. */
+.resultTabs{justify-content:flex-start;gap:30px;border-bottom:1px solid var(--line);margin:24px 0 16px}
+.resultTabs a{font-size:17px;font-weight:650;padding:8px 0;color:var(--soft)}
+.resultTabs [aria-current]{color:var(--blue);border-bottom:3px solid}
+.cross{margin:0 0 24px}
+.gridIntro{margin:0 0 14px;font-size:14px}
+.gridIntro strong{color:#10294a}
+.heatKey{display:flex;gap:6px;font-size:12px;font-weight:600}
+.heatKey span{padding:3px 12px;border-radius:6px}
+.cross .sweep{background:#91dfc6;color:#054f40}
+.cross .swept{background:#ffbaba;color:#822437}
+.cross .win{background:#b6eada;color:#054f40}
+.cross .ahead{background:#def5ed;color:#136851}
+.cross .even{background:#edf1f7;color:#445c78}
+.cross .behind{background:#ffe8e7;color:#973944}
+.cross .loss{background:#ffcfcf;color:#822437}
+.heat i{font-style:normal;opacity:.55;padding:0 .18em}
+.heat b{font-weight:750}
+.matrix{padding:5px;background:white;overflow-x:auto}
+.matrix table{table-layout:fixed;border-collapse:separate;border-spacing:3px;white-space:nowrap}
+.matrix th,.matrix td{font:600 13px/1.3 "Segoe UI","Microsoft YaHei UI",sans-serif;border:none;text-align:center;border-radius:6px;padding:0;height:44px}
+.matrix thead th{height:58px;color:#35506f;background:#f5f8fd}
+.matrix thead svg{display:block;margin:0 auto 2px}
+.matrix th:first-child{width:154px}
+.matrix th .team{display:flex;padding:0 8px;gap:7px;font-size:14px;text-align:left}
+.matrix th small{font-size:11px;margin:1px 0 0}
+.matrix .self{background:#f5f8fd;color:#8197b2}
+.matrix td>a{display:flex;align-items:center;justify-content:center;border-radius:6px;min-height:44px;font-weight:500;font-variant-numeric:tabular-nums}
+.matrix .across th,.matrix th.down{background:#173d70;color:white}
+.matrix .across th small{color:#deebff}
+.matrix .across td>a,.matrix td.down>a{box-shadow:inset 0 0 0 1.5px #1c528b66}
+.matrix td>a:is(:hover,:focus-visible){outline:2px solid #1458df;outline-offset:0;background:#1458df;color:white}
+.listHint,.pairList{display:none}
+@media(max-width:1199px){
+ .matrix th:first-child{width:139px}
+ .matrix th,.matrix td{font-size:12px}
+ .matrix th .team{padding:0 4px;font-size:13px}
+ .matrix i{padding:0 .08em}
+}
+@media(max-width:1030px){
+ .matrix,.gridHint{display:none}
+ .listHint{display:inline}
+ .pairList{display:block}
+ .pairList label{display:flex;align-items:center;gap:14px;font-weight:600;white-space:nowrap;margin-bottom:12px}
+ .pairList select{flex:1;font-size:15px}
+ .pairRow{display:flex;align-items:center;gap:9px;min-height:61px;padding:8px 14px;border-bottom:1px solid var(--line)}
+ .pairRow:last-child{border:0}
+ .pairRow:hover{background:#f5f9ff}
+ .pairRow>span:nth-child(2){margin-left:auto;min-width:94px;text-align:center;font-size:15px;line-height:34px;border-radius:7px}
+ .pairRow>.ic{width:15px;color:#59708b}
 }

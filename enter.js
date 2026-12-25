@@ -2,6 +2,7 @@ import {$,root,html,toast,team,schools,names,tactics,icon,title,head,options,cho
 import {active,begin,pause,sessions,getSession,isCurrent,planFor} from './store.js?v=10'
 import {standings,invitationalTable} from './engine.js?v=5'
 import {LIMIT,drafts,fileName,sourceText,validate} from './program.js?v=9'
+import {showGrid} from './duels.js?v=1'
 const key='univ13-'
 const get=(k,defaultVal)=>{try{return JSON.parse(localStorage.getItem(key+k))??defaultVal}catch{return defaultVal}}
 const put=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v));return true}catch{toast('浏览器没有保存草稿，请另存。')}}
@@ -197,7 +198,7 @@ function csv(s,outcome){
  const rows=s.rows.map((g,i)=>[i+1,mapName(g.map),g.seed,...g.teams.map(t=>names[t]),...g.score,g.turn,['负','平','胜'][1+outcome(g)]].join(','))
  download(s.tour?(s.config.kind===14?'astra-288.csv':'challenge-312.csv'):'league.csv','\ufeff'+[head,...rows].join('\r\n'))
 }
-export function scorecard(d,id,restore){
+export function scorecard(d,id,restore,section=[]){
  let off=false,sub,paint
  const init=async()=>{
   const saved=await sessions()
@@ -214,6 +215,8 @@ export function scorecard(d,id,restore){
   const archived=kind===12
   const star=kind===14,full=tour&&!star,single=trial||boss||old,fixed=star||kind<12
   const plan=planFor(s),total=plan.length
+  const grid=!single&&s.rows.length===total&&section[0]==='grid'
+  const paired=!single&&section[0]==='vs'&&/^\d+$/.test(section[1])?+section[1]:-1
   const mySeat=g=>g.teams.indexOf(kind)
   const outcome=g=>{const i=mySeat(g);return Math.sign(g.score[i]-g.score[1-i])}
   const rival=g=>g.teams[1-mySeat(g)]
@@ -229,8 +232,10 @@ export function scorecard(d,id,restore){
   <progress aria-label="比赛进度" id="bar" max="${total}" value="0"></progress>
   <div class="spread"><span id="message"></span><button id="control" class="btn glass" hidden></button><a id="watchTrial" class="btn primary" hidden>${icon('play')}看回放</a></div></div>
   <p role="alert" id="alert"></p><p class="note" id="detail"></p>
-  <div id="invite"></div>
-  <div class="columns results ${single?'single':''}"><section id="board" ${single?'hidden':''}></section>
+  <div class="spread resultTabs" hidden><a href="#stats/${s.id}">本届战绩</a><a href="#stats/${s.id}/grid">交手记录</a></div>
+  <section class="cross" hidden></section>
+  <div id="invite" ${grid?'hidden':''}></div>
+  <div class="columns results ${single?'single':''}" ${grid?'hidden':''}><section id="board" ${single?'hidden':''}></section>
   <section>${head('比赛回放','<span id="amount"></span>')}
   <div class="panel library"><div class="line halves" ${single?'hidden':''}><select id="filter" aria-label="对手筛选">${options([[-1,'全部对手'],...opponents],-1)}</select><select aria-label="赛果筛选" id="outcome"><option value="">全部结果</option><option value="1">胜</option><option value="0">平</option><option value="-1">负</option></select></div>
   <div id="replays"></div><div class="spread paging" id="pages"></div></div></section></div>
@@ -244,6 +249,7 @@ export function scorecard(d,id,restore){
     if([...el.options].some(o=>o.value===prior[key]))el.value=prior[key]
    }
   }
+  if(!prior&&opponents.some(([i])=>i===paired))$('#filter').value=paired
   let page=Math.max(1,Number(prior?.page)|0),last=-1
   function library(){
    const filtered=s.rows.map((g,i)=>({...g,i})).reverse().filter(g=>(+$('#filter').value<0||rival(g)===+$('#filter').value)&&(!$('#outcome').value||outcome(g)===+$('#outcome').value))
@@ -323,6 +329,17 @@ export function scorecard(d,id,restore){
    $('#detail').textContent=(old?'历史记录不参与本届排名。':star?'胜负从 Astra 的视角统计。每所学校各打 24 局。':full?'你与十二校和 Astra 各打 24 局，单独计算 14 队排名。':boss?names[kind]+' 对阵 Astra，胜负从挑战方看。邀请赛不计入联赛积分。':trial?'本局不计联赛积分。环境种子 '+s.trial.seed+'。':(complete?'本届 1,872 局已全部结算。':'每所学校各打 24 局，完赛后出榜。'))+(archived?'　采矿 / 进攻 / 守家 / 集结　'+s.config.tune.join(' / '):'')
    if(last===done)return
    last=done;library()
+   if(final){
+    const tabs=$('.resultTabs')
+    tabs.hidden=false
+    tabs.children[grid?1:0].setAttribute('aria-current','page')
+    if(grid){
+     const box=$('.cross')
+     box.hidden=false
+     showGrid(box,{cup:d.cup,star:baseline,board:final,session:s})
+     return
+    }
+   }
    if(final&&!tour&&!archived){
     put('invited',true)
     $('#invite').innerHTML=`<aside class="invitation"><div><small>✦　收到一封来自未来的邀请函</small><h2>Astra 正在等你</h2><p>沿用这次的程序，和它单独打 24 局。</p></div><div class="line"><button class="btn primary" id="accept">接受挑战</button><a class="btn glass" href="#astra">看校队录像</a></div></aside>`
@@ -346,7 +363,13 @@ export function scorecard(d,id,restore){
   }
   window.addEventListener('league-progress',sub)
   wasRunning=true;await update()
-  if(!off)restore?.()
+  if(!off){
+   if(!history.state?.fromList){
+    if(grid)$('.resultTabs').scrollIntoView({block:'start'})
+    else if(paired>=0)$('#filter').scrollIntoView({block:'start'})
+   }
+   restore?.()
+  }
  }
  init().catch(e=>{if(!off)root.innerHTML=title('无法读取战绩',e.message)})
  return ()=>{off=true;if(paint)cancelAnimationFrame(paint);window.removeEventListener('league-progress',sub)}

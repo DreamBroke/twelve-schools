@@ -2,6 +2,8 @@ import {$,root,html,team,badge,schools,names,tactics,mapName,icon,toast,table,he
 import {standings,invitationalTable} from './engine.js?v=5'
 import {games,league,astra,maps,kit,fixture,recording,tourRows} from './replays.js?v=9'
 
+import {showGrid} from './duels.js?v=1'
+import {highlights,filmPath} from './highlights.js?v=1'
 const items=[['home','首页'],['watch','观赛厅'],['code','参加比赛'],['stats','战绩']]
 const nav=$('nav')
 nav.innerHTML=items.map(([id,label])=>`<a href="#${id}" data-key="${id}">${icon(id)}${label}</a>`).join('')
@@ -15,11 +17,6 @@ const access=()=>invited()?'<a class="starLink" href="#astra"><span aria-hidden=
 function home(d){
  const board=standings(d.cup),top=board.slice(0,5),rank=board.find(t=>t.i===0).rank
  const [blue,red]=games[8].teams
- const highlights=[
-  [22,84,'一台机甲，连拆三座基地','陈默先丢一座基地，49 号从第 88 回合开始反击',1],
-  [23,61,'换边后，北华怎么打？','同一张图，北华 24 号离第一座基地只差 11 回合',2],
-  [186,520,'12 台机甲，能赢 19 台吗？','第 531 回合，陈默兵力落后，双方仍是 3 比 3',0]
- ]
  root.innerHTML=`<section class="hero"><div class="bound heroBody">
  <div class="eyebrow"><i></i><button id="year">2013</button> / 高校机甲邀请赛${access()}</div>
  <h1>十二校联赛</h1>
@@ -30,7 +27,7 @@ function home(d){
  </div></section>
  <div class="bound sections">
  <section>${head('名场面',more('watch','全部录像'))}
- <div class="highlights">${highlights.map(([i,t,h,p,shot],j)=>`<a class="feature panel" href="#film/${i}/${t}"><div class="featureArt shot${shot}"><span>0${j+1}</span>${icon('play')}</div><div><small>${schools[games[i].teams[0]].split(' ')[0]}　<span>VS</span>　${schools[games[i].teams[1]].split(' ')[0]}</small><h3>${h}</h3><p>${p}</p></div></a>`).join('')}</div></section>
+ <div class="highlights">${highlights.map((shot,j)=>`<a class="feature panel" href="#${filmPath(shot)}"><div class="featureArt"><img src="./${shot.image}?v=1" alt="" width="720" height="600"><span>0${j+1}</span>${icon('play')}</div><div><small>${schools[games[shot.game].teams[0]].split(' ')[0]}　<span>VS</span>　${schools[games[shot.game].teams[1]].split(' ')[0]}</small><h3>${shot.title}</h3><p>${shot.note}</p></div></a>`).join('')}</div></section>
  <section>${head('联赛积分榜',more('watch/board','完整排名'))}${table(top,true,false,i=>'watch/'+i)}</section></div>
  <div class="bound band spread"><div><h2>成为第十三支战队</h2><p>自己写程序，或让 AI 实现你的策略。与每支校队各打 24 局，看看你能排第几。</p></div><div class="line"><a class="btn" href="#code">参加比赛 ${icon('arrow')}</a></div></div>`
  let signals=0
@@ -44,8 +41,10 @@ function pager(page,pages,count,draw){
  $('#prev').onclick=()=>move(page-1)
  $('#next').onclick=()=>move(page+1)
 }
-function tabs(url,rank,extra,season='联赛'){
- return `<div class="spread tabs"><div class="line"><a href="#${url}" class="${rank?'':'on'}">对局录像</a><a href="#${url}/board" class="${rank?'on':''}">${season}积分榜</a></div>${extra}</div>`
+function tabs(url,section,extra,season='联赛'){
+ const links=[['','对局录像'],['board',season+'积分榜'],['grid','交手记录']]
+ const current=['grid','board'].includes(section)?section:''
+ return `<div class="spread tabs"><div class="line">${links.map(([key,text])=>`<a href="#${url}${key?'/'+key:''}"${current===key?' class="on" aria-current="page"':''}>${text}</a>`).join('')}</div>${extra}</div>`
 }
 const onePage=24
 function matchRow({teams:[x,y],map,slot,path},[l,r,t],outcome){
@@ -53,9 +52,16 @@ function matchRow({teams:[x,y],map,slot,path},[l,r,t],outcome){
  return `<a class="fixture" href="#${path}"><span class="maplabel"><b>${pad(slot+1)}局</b> ${mapName(map)}</span>${team(x,true)}<strong><span class="blue">${l}</span> : <span class="red">${r}</span></strong>${team(y,true)}<span class="time">${t} 回合${tag}</span>${icon('play')}</a>`
 }
 const countLabel=rows=>[1,0,-1].map((n,i)=>`<b>${rows.filter(r=>r.outcome===n).length}</b> ${['胜','平','负'][i]}`).join('　')
+const outcomes=[['all','全部'],['win','胜',1],['draw','平',0],['loss','负',-1]]
+function shortcuts(rows){
+ return outcomes.slice(1).map(([key,label,n])=>{
+  const count=rows.filter(r=>r.outcome===n).length
+  return `<a class="quick-${key}" href="#astra/-1/${key}/1" aria-label="查看 Astra 全部${count}${label}"><b>${count}</b> ${label}${icon('arrow')}</a>`
+ }).join('')
+}
 function special(d,x,args){
  reveal()
- const rank=args[0]==='board',stand=standings(d.cup),order=stand.map(t=>t.i)
+ const grid=args[0]==='grid',rank=args[0]==='board',stand=standings(d.cup),order=stand.map(t=>t.i)
  const rows=tourRows(x.stats,order),board=invitationalTable(d.cup,x.stats)
  const byTeam=order.map(i=>[i,rows.filter(r=>r.school===i)])
  root.innerHTML=`<section class="signal">
@@ -65,7 +71,7 @@ function special(d,x,args){
  <path fill="white" d="M0 -92 Q6 -6 78 0 Q6 6 0 92 Q-6 6 -78 0 Q-6 -6 0 -92Z"/></g></svg>
  <div class="eyebrow"><i></i> 赛后邀请赛　/　独立计分</div>
  <h1>Astra <span>挑战十二校</span></h1>
- <div class="tourNumbers">${countLabel(rows)}</div>
+ <div class="tourNumbers">${shortcuts(rows)}</div>
  <div class="line">
  <a class="btn primary" href="#star/1/24/54/3d/raid-67/cinema" title="对阵北华 · 第 24 局第 67 回合">${icon('play')}破城特写</a>
  <a class="btn glass" href="#star/10/9/210/3d/clash-223" title="对阵北江工大 · 第 9 局第 223 回合">${icon('play')}集群交锋</a>
@@ -79,15 +85,15 @@ function special(d,x,args){
  <div><h2>挑战十二校和 Astra</h2><p>打完 312 局，查看你在 14 支队伍里的排名。</p>
  <div class="line"><a class="btn" href="#code/all">挑战 13 队</a></div></div>
  <small>选好赛制后，导入你的程序。程序只在本机运行。已参加过比赛？从<a class="inlineLink" href="#stats">我的战绩</a>继续挑战。</small></section>
- ${tabs('astra',rank,'<button id="export" class="more">'+icon('save')+'导出战绩</button>','邀请赛')}
- <div class="tourGrid"><aside class="panel opponents">${head('对手','<small>Astra 胜 / 平 / 负</small>')}
+ ${tabs('astra',args[0],'<button id="export" class="more">'+icon('save')+'导出战绩</button>','邀请赛')}
+ ${grid?'<section class="cross"></section>':`<div class="tourGrid"><aside class="panel opponents">${head('对手','<small>Astra 胜 / 平 / 负</small>')}
  ${[[-1,rows],...byTeam].map(([i,set])=>`<button class="duel spread" data-school="${i}">${i===-1?'<strong>全部校队</strong>':team(i)}<span>${[1,0,-1].map(n=>'<b>'+set.filter(g=>g.outcome===n).length+'</b>').join(' / ')}</span></button>`).join('')}</aside>
  <section class="tourPanel">${rank?'<p class="summary">十二校 1,584 局 + Astra 288 局，每队 288 局。<a class="inlineLink" href="#watch/board">查看常规榜</a></p>'+table(board,false,14,i=>'astra/'+(i===14?-1:i)) :
  `<div class="matchTools"><div class="filters">
  <h2 id="pairTitle"></h2><select id="school" aria-label="选择对手">${options([[-1,'全部校队'],...order.map(i=>choices[i])],args[0]??-1)}</select>
  <div class="outcomes" role="group" aria-label="按 Astra 赛果筛选"></div></div>
  <div class="spread summary"><span id="opponent"></span><small>Astra 视角 · 蓝方在左</small></div></div>
- <div class="panel fixtures"></div><div id="pages" class="spread"></div>`}</section></div>`
+ <div class="panel fixtures"></div><div id="pages" class="spread"></div>`}</section></div>`}`
  $('#enroll').onclick=e=>{
   const box=$('#entry');box.hidden=!box.hidden
   e.currentTarget.setAttribute('aria-expanded',String(!box.hidden))
@@ -97,9 +103,16 @@ function special(d,x,args){
   const data=rows.map(g=>[names[g.school],g.slot+1,mapName(g.map),g.seed,...g.teams.map(i=>names[i]),...g.score,g.turn,['负','平','胜'][1+g.outcome]].join(','))
   download('astra-288.csv','\ufeff对手,对阵局号,地图,种子,蓝方,红方,蓝方分数,红方分数,回合数,Astra 赛果\r\n'+data.join('\r\n'))
  }
+ const jump=()=>$('.matchTools')?.scrollIntoView({block:'start'})
+ for(const a of document.querySelectorAll('.tourNumbers a'))a.onclick=e=>{
+  if(a.hash===location.hash){e.preventDefault();jump()}
+ }
+ if(grid){
+  showGrid($('.cross'),{cup:d.cup,star:x.stats,board})
+  return
+ }
  const buttons=[...document.querySelectorAll('[data-school]')]
  let result=['win','draw','loss'].includes(args[1])?args[1]:'all'
- const outcomes=[['all','全部'],['win','胜',1],['draw','平',0],['loss','负',-1]]
  function draw(n=1){
   const school=+$('#school').value
   const selected=school<0?rows:rows.filter(g=>g.school===school)
@@ -107,6 +120,10 @@ function special(d,x,args){
   const byResult=key=>key==='all'?selected:selected.filter(g=>g.outcome===outcomes.find(v=>v[0]===key)[2])
   const filtered=byResult(result),pages=Math.max(1,Math.ceil(filtered.length/onePage)),page=Math.min(pages,Math.max(1,+n||1))|0
   history.replaceState(history.state,'',`#astra/${school}/${result}/${page}`)
+  for(const a of document.querySelectorAll('.tourNumbers a')){
+   if(school===-1&&a.classList.contains('quick-'+result))a.setAttribute('aria-current','true')
+   else a.removeAttribute('aria-current')
+  }
   $('#pairTitle').textContent=school<0?'全部对局':'对阵 '+names[school]
   $('#opponent').textContent=(result==='all'?'共 ':'Astra '+outcomes.find(v=>v[0]===result)[1]+' · ')+filtered.length+' 局'
   $('.outcomes').innerHTML=outcomes.map(([key,label])=>`<button data-result="${key}" aria-pressed="${key===result}">${label} <b>${byResult(key).length}</b></button>`).join('')
@@ -126,12 +143,18 @@ function special(d,x,args){
   if(b){result=b.dataset.result;draw();$('.outcomes [aria-pressed=true]').focus({preventScroll:true})}
  }
  draw(args[2])
+ if((result!=='all'||args[0]>=0)&&!history.state?.fromList)jump()
 }
 function watch(d,args){
  const q=['old','new'].includes(args[0])?args.slice(1):args
  const rank=q[0]==='board',stats=standings(d.cup)
  root.innerHTML=title('观赛厅',rank?'每队 264 局，胜积 1 分，平积 0.5 分，同分并列。':'12 张正式地图，每组对手换边交手 24 局。',access())+
-  tabs('watch',rank,'<small>常规赛　/　1,584 局</small>','联赛')
+  tabs('watch',q[0],'<small>常规赛　/　1,584 局</small>','联赛')
+ if(q[0]==='grid'){
+  root.insertAdjacentHTML('beforeend','<section class="cross"></section>')
+  showGrid($('.cross'),{cup:d.cup,board:stats})
+  return
+ }
  if(rank){
   root.insertAdjacentHTML('beforeend','<div class="columns ranking"><section>'+table(stats,false,false,i=>'watch/'+i)+'</section><section class="panel strategy"><h2>校队战术</h2>'+stats.map(({i})=>`<a href="#watch/${i}" class="spread">${team(i)}<span>${tactics[i]} ${icon('arrow')}</span></a>`).join('')+'</section></div>')
   return
@@ -228,7 +251,7 @@ async function terrain(mapId){
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
  return prepareVenue(grids[mapId],mapId)
 }
-const participant=()=>import('./enter.js?v=11')
+const participant=()=>import('./enter.js?v=12')
 const records=()=>import('./store.js?v=10')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
 async function localReplay(args){
@@ -323,7 +346,7 @@ async function render(){
    const [[{studio,scorecard},,grid,d],guide]=await Promise.all([loadStudio(),route==='code'?kit():null])
    if(n!==revision)return
    const data={...d,...grid}
-   clean=route==='stats'?scorecard(data,args[0],restore):studio(data,guide,args[0])
+   clean=route==='stats'?scorecard(data,args[0],restore,args.slice(1)):studio(data,guide,args[0])
   }else{
    const [d,x]=await Promise.all([league(),route==='astra'?astra():null])
    if(n!==revision)return
