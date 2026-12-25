@@ -6,6 +6,12 @@ import {showGrid} from './duels.js?v=1'
 const key='univ13-'
 const get=(k,defaultVal)=>{try{return JSON.parse(localStorage.getItem(key+k))??defaultVal}catch{return defaultVal}}
 const put=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v));return true}catch{toast('浏览器没有保存草稿，请另存。')}}
+const assistantTask=`请只在当前空文件夹完成《机甲攻防》参赛程序 decide.js，在本机换边训练，分析结果、改进代码并复测。不要安装软件、使用账号或访问其他项目。
+请从官方公开仓库的固定版本读取下列任务文件，不跟随跳转。若地址不可达，可改用 GitHub 公开内容接口读取同一仓库、同一提交、同一路径。
+https://raw.githubusercontent.com/DreamBroke/twelve-schools/f42bf31983362b9aa81fa6b88f0f103652a0a690/TASK.txt
+先对下载的原始文件字节计算 SHA-256，不转换编码或换行。必须与下面的校验值完全一致，才能按文件中的任务下载训练包。
+97bd3f0ec7dd89be92db210407c8027564c4a7ce5780dda9859e82ab29801102
+训练包也须先按任务文件核验再解压。任一项无法核验或不匹配时立即停止并告诉我原因，不运行任何未验证的内容。没有运行命令的能力时请直接说明，不要提供未经验证的参赛程序。`
 const guide='<a class="more" href="#rules">'+icon('book')+'赛题与接口</a>'
 const clock=t=>t<60000?(t/1000).toFixed(1)+' 秒':Math.floor(t/60000)+' 分 '+Math.floor((t%60000)/1000)+' 秒'
 const date=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
@@ -36,21 +42,11 @@ export function studio(d,kit,mode){
  <div><h3 id="formatTitle"></h3><p id="formatDetail"></p></div><button class="btn primary" id="join"></button></div>
  <p id="alert" role="alert"></p><p class="note">报名后全程使用这份程序。比赛在本机运行，关闭页面后可用同一浏览器从「战绩」续赛。</p>`
  const editor=`<section class="editor">
- <div class="spread copybar"><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><button class="more" id="problemText">下载题面</button></div>
- <details id="practice" class="practice" ${mode==='practice'?'open':''}>
-  <summary><strong>用编程助手本地试跑</strong><span>三张训练图 · 红蓝换边</span></summary>
-  <div class="practiceInner">
-   <p>适用于能在电脑上运行命令的 Antigravity、Codex 等。需要 Node.js 22 或以上版本。</p>
-   <ol>
-    <li>用编程助手打开一个<strong>新建的空文件夹</strong>。</li>
-    <li>打开下方 GitHub 任务，核对仓库和版本，复制 <strong>TASK.txt</strong> 全文发给助手。它会下载训练包，先校验再解压、写程序和试跑。</li>
-    <li>回到这里，点「导入文件」选择 <strong>decide.js</strong>，再点「一键参赛」。</li>
-   </ol>
-   <a class="btn light" id="practiceTask" target="_blank" rel="noopener noreferrer" href="https://github.com/DreamBroke/twelve-schools/blob/f42bf31983362b9aa81fa6b88f0f103652a0a690/TASK.txt">打开 GitHub 任务 ↗</a>
-   <small>官方仓库 DreamBroke/twelve-schools · 任务版本 f42bf31</small>
-   <small>请对照作者在站外公布的版本。校验失败请停止，不要运行来历不明的脚本。无法访问 GitHub 时，用上方「复制题面与 AI 指令」，再回网页训练。</small>
-  </div>
- </details>
+ <div class="copybar">
+  <button class="btn" id="prompt" aria-describedby="copyHelp">${icon('copy')}复制任务给编程助手</button>
+  <small id="copyHelp">需 Node.js 22 或以上版本，能访问 GitHub</small>
+ </div>
+ <div id="manualTask" hidden><label for="taskText">自动复制失败，请全选下方任务，复制到编程助手。</label><textarea id="taskText" readonly rows="5" spellcheck="false"></textarea></div>
  <div class="source" id="source">
  <div class="editbar"><span class="filename"><b>JS</b><span id="filename"></span></span><button id="import">导入文件</button><button id="save">另存</button><button id="wide" aria-pressed="false">展开</button></div>
  <div class="padCode"><div class="gutter" aria-hidden="true"><pre id="lines"></pre></div>
@@ -59,8 +55,9 @@ export function studio(d,kit,mode){
  <div class="spread editfoot"><span id="draftStatus" role="status"></span><span id="length"></span></div>
  </div>
  <input type="file" id="file" accept=".js,.txt,text/javascript,application/javascript,text/plain" hidden>
+ <p class="note" id="trust">发送前请核对站外公布的任务原文（DreamBroke/twelve-schools · f42bf31）。校验失败请停止。</p>
  <div id="legacy" hidden></div></section>`
- root.innerHTML=title('参加比赛','复制题面发给 AI，拿到 decide.js 后导入或粘贴代码。可以先训练一局，再参加联赛。',guide)+
+ root.innerHTML=title('参加比赛','用 Codex 或 Antigravity 打开空文件夹，粘贴任务。等助手跑完六局、改进并复测后，导入 decide.js。',guide)+
  `<div class="studioLinks"><button id="toEntry">${icon('cup')}参赛设置</button><button id="toTrial">${icon('play')}训练设置</button></div><div class="columns studio"><div>${editor}${entry}</div>${settings}</div>`
  for(const [btn,area] of [['#toEntry','.join'],['#toTrial','.setup']])$(btn).onclick=()=>{
   $(area).focus({preventScroll:true});$(area).scrollIntoView({block:'start'})
@@ -151,8 +148,19 @@ export function studio(d,kit,mode){
    legacy.innerHTML='<details><summary>找回本机草稿</summary>'+old.map((s,i)=>'<button class="more" data-old="'+i+'">下载「'+html(s.title)+'」草稿</button>').join('')+'</details>'
    legacy.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>download(fileName(old[i].title),old[i].code))
   }
-  $('#problemText').onclick=()=>download('机甲攻防.txt',kit.prompt)
-  $('#prompt').onclick=async()=>{try{await navigator.clipboard.writeText(kit.prompt);toast('已复制，请发给 AI 生成一份 decide.js 文件')}catch{toast('复制失败，请下载题面发给 AI。')}}
+  const manual=$('#manualTask'),taskText=$('#taskText')
+  $('#prompt').onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(assistantTask)
+    if(manual.isConnected){manual.hidden=true;toast('任务已复制。请核对站外公布的原文，再发给编程助手。')}
+   }catch{
+    if(!manual.isConnected)return
+    taskText.value=assistantTask
+    manual.hidden=false
+    taskText.focus()
+    taskText.select()
+   }
+  }
  }
  $('#rival').onchange=e=>$('#skill').textContent='战术　'+tactics[+e.target.value]
  $('#rival').dispatchEvent(new Event('change'))

@@ -29,7 +29,7 @@ function home(d){
  <section>${head('名场面',more('watch','全部录像'))}
  <div class="highlights">${highlights.map((shot,j)=>`<a class="feature panel" href="#${filmPath(shot)}"><div class="featureArt"><img src="./${shot.image}?v=1" alt="" width="720" height="600"><span>0${j+1}</span>${icon('play')}</div><div><small>${schools[games[shot.game].teams[0]].split(' ')[0]}　<span>VS</span>　${schools[games[shot.game].teams[1]].split(' ')[0]}</small><h3>${shot.title}</h3><p>${shot.note}</p></div></a>`).join('')}</div></section>
  <section>${head('联赛积分榜',more('watch/board','完整排名'))}${table(top,true,false,i=>'watch/'+i)}</section></div>
- <div class="bound band spread"><div><h2>成为第十三支战队</h2><p>自己写程序，或让 AI 实现你的策略。与每支校队各打 24 局，看看你能排第几。</p></div><div class="line"><a class="btn" href="#code">参加比赛 ${icon('arrow')}</a></div></div>`
+ <div class="bound band spread"><div><h2>成为第十三支战队</h2><p>自己写程序，或让编程助手写好并试跑。每支校队各打 24 局，想玩的就来试试吧。</p></div><div class="line"><a class="btn" href="#code">参加比赛 ${icon('arrow')}</a></div></div>`
  let signals=0
  $('#year').onclick=()=>{if(++signals===3){$('#toast').hidden=true;location.hash='astra'}else toast(signals===1?'收到一段来自未来的信号　· ○ ○':'正在接通　· · ○')}
 }
@@ -196,7 +196,7 @@ async function kit(){
  const data=await loadKit()
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.prompt))
  if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!=='aaab5e273b9c5aefb75adff454c8be25aa82fb35739d7574bc2e3e9a26c8debd')
-  throw Error('题面校验未通过，请勿复制或下载，刷新后重试。')
+  throw Error('题面校验未通过，请刷新后重试。')
  return data
 }
 function rules(kit){
@@ -205,13 +205,11 @@ function rules(kit){
   return l.startsWith('## ')?'<h2>'+text+'</h2>':l.startsWith('### ')?'<h3>'+text+'</h3>':l.startsWith('# ')?'':'<p>'+text+'</p>'
  }).join('')
  root.innerHTML=title('赛题规则','机甲攻防 · 根据第四集场景和裁判整理，建模设问为补写。','<a class="btn" href="#code">'+icon('cup')+'参加比赛</a>')+
- `<div class="rulegrid"><aside class="panel help"><h3>如何参赛</h3><p>网页参赛只需一个 JavaScript 文件，无需提交报告。可以自己写，也可以复制完整题面发给 AI，生成 decide.js。</p><p>程序只能读取己方视野，每局重置，每回合限时 500 毫秒。</p><button class="btn" id="prompt">${icon('copy')}复制题面与 AI 指令</button><button class="btn light" id="problemText">下载完整纯文本</button><a class="more" href="#code/practice">用编程助手本地试跑 →</a><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
+ `<div class="rulegrid"><aside class="panel help"><h3>如何参赛</h3><p>只需一份 decide.js，无需提交报告。点「参加比赛」可复制任务给编程助手，也可以直接导入自己写的程序。</p><p>程序只能读取己方视野，每局重置，每回合限时 500 毫秒。</p><button class="more" id="jump">跳至网页编程接口 ↓</button><p>训练仅可选 A、B、C 三图。赛后录像包含正式地形，网页数据无法对参赛者保密。</p></aside>
  <article class="panel prose"><h2>先读懂比分</h2><p>保有一座基地得 1 分，拆掉敌军一座基地得 2 分。开局各有一座基地时，若你攻破对方并守住己方，比分就是 3 比 0。击毁机甲不直接得分。</p><p>观赛、训练和参赛共用同一套裁判和校队程序。个人联赛沿用观赛厅的全部校际赛果。网页 JavaScript 程序报错或超时将暂停，出错场次不计分。</p>${markup(kit.task)}<h2 id="api">网页 JavaScript 接口</h2>${markup(kit.guide)}<h3>最小程序</h3><pre>function decide(s) {
   return []  // 全员停留
 }</pre></article></div>`
- $('#problemText').onclick=()=>download('机甲攻防.txt',kit.prompt)
  $('#jump').onclick=()=>$('#api').scrollIntoView()
- $('#prompt').onclick=async()=>{try{await navigator.clipboard.writeText(kit.prompt);toast('题面与指令已复制')}catch{toast('未能写入剪贴板，请下载完整纯文本。')}}
 }
 let homeTime
 function speed(){
@@ -248,7 +246,7 @@ function speed(){
 }
 function about(){
  root.innerHTML=title('关于联赛','2013 是剧情年份。学校与角色均为虚构。')+
- `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。陈默把可能交火的机甲分成小组，逐组推演攻守。北华还会比较全队的采矿路线，给不同的机甲分派任务。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>你可以自己写程序，也可以让 AI 把你的策略写成程序。参加个人联赛时，你的程序与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
+ `<article class="panel prose"><h2>同一届联赛</h2><p>裁判和十二支队伍用 C++ 编写，编译为 WebAssembly。陈默把可能交火的机甲分成小组，逐组推演攻守。北华还会比较全队的采矿路线，给不同的机甲分派任务。每支队伍只能获得自己的局部视野。观赛厅展示的 1,584 局录像与积分榜来自同一次实战。</p><h2>个人比赛</h2><p>你可以自己写程序，也可以让编程助手在本机验证后再导入。参加个人联赛时，你的程序与十二校再打 288 局，加上校际赛共计 1,872 局。赛后还可以接受邀请挑战新对手，邀请赛单独计分。没有公共排位。计算发生在浏览器，代码、战绩和录像留在此设备。清除站点数据会移除本机记录。网站托管服务会正常接收静态文件访问请求。</p><h2>制作与致谢</h2><p>机甲、基地与三维场景来自第四集制作。比赛规则及地图源自 <a href="https://github.com/aichallenge/aichallenge/tree/4237971f22767ef7f439d297e4e6ad7c458415dc/ants">AI Challenge 2011 · Ants</a>，战局取自实际程序输出。赛事网站布局与功能参考 Meow AI Arena。战队昵称为本作创作。</p><p>感谢 Three.js、QuickJS、quickjs-emscripten 和 Zig 工具链。<a href="./credits.txt">开源声明</a>　<a href="./player.LICENSE.txt">编程运行环境许可</a></p></article>`
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
@@ -259,7 +257,7 @@ async function terrain(mapId){
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
  return prepareVenue(grids[mapId],mapId)
 }
-const participant=()=>import('./enter.js?v=13')
+const participant=()=>import('./enter.js?v=14')
 const records=()=>import('./store.js?v=10')
 function loadStudio(){return Promise.all([participant(),records(),maps(),league(),import('./program.js?v=9')])}
 async function localReplay(args){
