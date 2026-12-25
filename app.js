@@ -250,8 +250,18 @@ function about(){
 }
 let clean,revision=0,seen=false
 const isView=k=>['film','rerun','star','local'].includes(k)
-const viewerModule=()=>import('./viewer.js?v=14')
-const chartModule=()=>import('./radar.js?v=14')
+const viewerModule=()=>import('./viewer.js?v=15')
+const chartModule=()=>import('./radar.js?v=15')
+let cameraRetry=0
+async function cameraModule(){
+ // Failed dynamic imports can be cached until navigation. Only retry on a new request.
+ try{
+  return await (cameraRetry?import('./field.js?v=8&retry='+cameraRetry):import('./field.js?v=8'))
+ }catch{
+  cameraRetry++
+  throw Error('3D 赛场载入失败，请检查网络后重试。')
+ }
+}
 async function terrain(mapId){
  if(mapId==null)return
  const [{prepareVenue},{maps:grids}]=await Promise.all([chartModule(),maps()])
@@ -279,7 +289,7 @@ async function publicReplay(route,args){
   number:g.slot+1,series:24,share:g.path,link:n=>g.school==null?'film/'+(g.index-g.slot+n):'star/'+g.school+'/'+(n+1)}
 }
 function waiting(view,back){
- root.innerHTML=view?'<div class="vWait" role="status"><div class="scan"></div><b>正在读取录像</b><span>加载地图与对战记录</span><button class="btn glass" id="leave">返回</button></div>':'<div class="loading" role="status">正在载入联赛…</div>'
+ root.innerHTML=view?'<div class="vWait" role="status"><div class="scan"></div><b>正在读取录像</b><span>加载 3D 赛场与对战记录</span><button class="btn glass" id="leave">返回</button></div>':'<div class="loading" role="status">正在载入联赛…</div>'
  if(view)$('#leave').onclick=back
 }
 function restore(){
@@ -328,12 +338,8 @@ async function render(){
   if(view){
    const recording=route==='local'?localReplay(args):publicReplay(route,args)
    const venueTask=route==='local'?recording.then(data=>terrain(data.mapId)):terrain(fixture(route,args)?.map)
-   const uiTask=viewerModule()
-   // An explicit 3D link can fetch its renderer in parallel with the
-   // selected recording. A normal map visit never pulls in the meshes.
-   if(route!=='local'&&args.includes('3d'))uiTask.then(m=>n===revision&&m.loadCamera()).catch(()=>{})
-   const [{viewer},{createRadar,createLayers},{maps:grids},data,venue]=await Promise.all([
-    uiTask,chartModule(),maps(),recording,venueTask
+   const [{viewer},{createLayers},{maps:grids},data,venue,{createField}]=await Promise.all([
+    viewerModule(),chartModule(),maps(),recording,venueTask,cameraModule()
    ])
    if(n!==revision)return
    if(!validReplay(data.film))throw Error('录像格式不正确')
@@ -347,7 +353,7 @@ async function render(){
     seen=prev
     render()
    }
-   clean=viewer({root,...data,map:grids[data.mapId],back,turn,viewFlags,team,names,goTo,createRadar,createLayers,venue})
+   clean=viewer({root,...data,map:grids[data.mapId],back,turn,viewFlags,team,names,goTo,createField,createLayers,venue,onError:failure})
   }else if(['code','stats'].includes(route)){
    const [[{studio,scorecard},,grid,d],guide]=await Promise.all([loadStudio(),route==='code'?kit():null])
    if(n!==revision)return
@@ -361,8 +367,10 @@ async function render(){
    else{home(d);if(n===1)homeTime=performance.now()}
    restore()
   }
- }catch(e){
+ }catch(e){failure(e)}
+ function failure(e){
   if(n===revision){
+   clean?.();clean=null
    root.innerHTML='<div class="loading" role="alert">'+html(e.message)+'<div class="line"><button id="retry" class="btn">重新加载</button><button class="btn light" id="leave">返回</button></div></div>'
    $('#retry').onclick=()=>{seen=prev;render()}
    $('#leave').onclick=back

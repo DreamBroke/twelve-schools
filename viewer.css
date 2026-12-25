@@ -180,9 +180,6 @@
 .viewerPage .vKey i{width:9px;height:9px;margin-left:9px;transform:rotate(45deg);display:inline-block}
 .viewerPage .vKey i:first-child{transform:none;background:#a7d7ff;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
 .viewerPage .vKey i:nth-child(2){border:1px solid #aad3ee;outline:1px solid #aad3ee;outline-offset:-4px}
-.viewerPage .vStyle{margin-left:auto;background:#041225;border:1px solid #35475d}
-.viewerPage .vStyle button{min-width:50px;font-size:13px;height:28px}
-.viewerPage .vStyle [aria-pressed=true]{background:#204359;color:#84f5df}
 .viewerPage .vReport{min-height:0;background:#0b1b30;border-left:1px solid #243952;padding:0 19px;display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;scrollbar-color:#385574 transparent}
 .viewerPage .vReport section{padding:17px 0;flex:none}
 .viewerPage .vReport section+section{border-top:1px solid #263c56}
@@ -217,6 +214,7 @@
 .viewerPage .vTicks button:hover:after{background:white}
 .viewerPage .vHelp,.viewerPage .vFinish{z-index:3}
 .viewerPage .vWait,.viewerPage .loading{margin:auto;display:grid;justify-items:center;gap:16px}
+.viewerPage:not(.preparing) .vOpening,.viewerPage.preparing>:not(.vOpening){display:none}
 .viewerPage .vWait b{font-size:19px}
 .viewerPage .vWait span{font-size:14px;color:#98abc5}
 .viewerPage .vWait button{margin-top:6px;border:1px solid #446283}
@@ -240,7 +238,6 @@
  .viewerPage .vReport{padding-inline:13px}
  .viewerPage .vTop{gap:7px}
  .viewerPage .vTitle{gap:6px}
- .viewerPage .vStyle button{min-width:39px}
  .viewerPage .vScore{font-size:27px}
 }
 @media(max-width:810px) and (min-height:501px){
@@ -250,7 +247,6 @@
  .viewerPage .vSide{flex:1;height:48px}
  .viewerPage .vStrip{height:46px;padding-inline:10px;gap:6px}
  .viewerPage .vSeries{gap:0;font-size:13px}
- .viewerPage .vStyle button{height:30px}
  .viewerPage .vReport{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);padding:0 13px;border-left:0;border-top:1px solid #263c56;column-gap:19px}
  .viewerPage .vReport section{padding:11px 0}
  .viewerPage .vReport .vMoments{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:6px 0}
@@ -294,7 +290,6 @@
  .viewerPage .vStrip{position:absolute;z-index:2;top:5px;left:9px;right:9px;pointer-events:none;height:auto;padding:0;background:transparent;border:0}
  .viewerPage .vStrip>div{pointer-events:auto}
  .viewerPage .vSeries{background:#091b30dd;border-radius:7px;gap:1px;font-size:12px}
- .viewerPage .vStyle button{height:25px;font-size:12px}
  .viewerPage .vZoom{flex-direction:row;gap:3px;bottom:5px;right:9px}
  .viewerPage .vJump button{padding-inline:6px}
  .viewerPage .vBottom{padding-inline:8px}
@@ -350,7 +345,6 @@
 /* Spectator overlays remain separate from the two restricted cameras. */
 .viewerPage .vStrip{flex:none;position:relative;gap:14px}
 .viewerPage .vLayers{margin-left:auto;flex:none}
-.viewerPage .vLayers:not([hidden])+.vStyle{margin-left:0}
 .viewerPage .vKey i:first-child{
  width:12px;height:13px;
  clip-path:polygon(50% 0,67% 36%,84% 24%,100% 90%,62% 76%,50% 92%,38% 76%,0 90%,16% 24%,33% 36%)

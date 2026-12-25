@@ -198,8 +198,7 @@ export const shotLength=e=>e.label==='破城'?2.9375:1.375
 export const shotSpeed=r=>r< -1?.5:r< -.5||r>=.5?.25:.125
 export const shotTime=r=>r< -1?(r+1)*320-960:r< -.5?(r+.5)*640-640:r<.5?r*1280:(r-.5)*640+640
 export const shotTurn=ms=>ms< -960?(ms+960)/320-1:ms< -640?(ms+640)/640-.5:ms<640?ms/1280:(ms-640)/640+.5
-export const loadCamera=()=>import('./field.js?v=8')
-export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createRadar,createLayers,venue,loadField=loadCamera}){
+export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[],team,names,goTo,number,series,share,createField,createLayers,venue,onError}){
  const frames=decode(film,map),board=boardFor(map),T=film.t,{events,rows}=report(film,frames)
  board.mapId=mapId
  const $=s=>root.querySelector(s)
@@ -210,15 +209,16 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  const zoomButtons=btn('more','放大')+btn('less','缩小')+btn('reset','全局复位')
  const adjacent=series>1?`<div class="vSeries">${btn('prev','上一局')}<span>第 ${clock(number)} 局</span>${btn('next','下一局')}</div>`:''
  const shortcuts=['交锋','破城'].map(label=>events.find(e=>e.label===label)).filter(Boolean)
- root.innerHTML=`<div class="vTop"><div class="vTitle">${btn('back','返回')}<span></span></div>
+ root.innerHTML=`<div class="vWait vOpening" role="status"><div class="scan"></div><b>正在准备 3D 赛场</b><button data-v="back" class="btn glass">返回</button></div>
+ <div class="vTop"><div class="vTitle">${btn('back','返回')}<span></span></div>
  <div class="vMatch">${squad(0)}<div class="vScore" title="保有基地各 1 分，拆除敌方基地各 2 分"><b></b><span>:</span><b></b></div>${squad(1)}</div>
  <div class="vTools">${btn('cinema','电影模式','<span>电影模式</span>')}${share?btn('share','复制当前回合链接'):''}${btn('help','回放说明')}${btn('full','全屏')}</div></div>
  <div class="vBody${board.cols>board.rows*2?' longMap':''}">
  <div class="vBattle">
   <div class="vStrip">${adjacent}<span class="vKey"><i></i>机甲<i></i>基地</span>
    <button class="vMine" data-v="mine" type="button" aria-label="定位金矿"><i></i><span>金矿</span><b>0</b></button>
-   ${layerControls()}<div class="vTabs vStyle" role="group" aria-label="画面模式"><button data-mode="map" aria-pressed="true">战术图</button><button data-mode="3d" aria-pressed="false">3D</button></div></div>
-  <div class="vStage"><canvas role="img" aria-label="机甲对战地图，点选机甲跟拍，点金矿放大，拖动平移，双指或滚轮缩放"></canvas>
+   ${layerControls()}</div>
+  <div class="vStage"><canvas role="img" aria-label="3D 机甲赛场，点选机甲跟拍，点金矿放大，拖动平移，双指或滚轮缩放"></canvas>
    <div class="vZoom">${zoomButtons}</div>
    <button type="button" class="vCue" data-v="stopCue" aria-label="退出特写" title="退出特写，恢复原倍速" hidden>${svg('follow')}<b></b><span></span>${svg('close')}</button>
    <div class="vImpact" hidden></div>
@@ -232,7 +232,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  <div class="vFinalTools">${btn('replay','重新播放','重看')}${number<series?btn('advance','播放下一局','下一局'):'<button type="button" data-v="return">返回列表</button>'}</div></div>
  <div class="vHelp" hidden><button type="button" aria-label="关闭说明" data-v="hide">${svg('close')}</button>
  <strong>怎么看这场比赛</strong><p>蓝红两队争夺金色矿点。保有一座基地得 1 分，拆掉敌方一座得 2 分。机甲战损不直接计分。</p>
- <p>点机甲可单独跟拍。全知视角下点「跟拍」会优先取景双方主力交汇处。点金色菱形放大金矿，再点一次回全景。上方金矿按钮可逐个查看。拖动平移，双指或滚轮缩放，双击复位。3D 下右键拖动旋转。</p>
+ <p>点机甲可单独跟拍。全知视角下点「跟拍」会优先取景双方主力交汇处。点金色菱形放大金矿，再点一次回全景。上方金矿按钮可逐个查看。拖动平移，双指或滚轮缩放，双击复位。右键拖动旋转。</p>
  <p>树木、道路、岸石和水生动物只作布景，不改变行走、视野或得分。</p>
  <p><b>势力范围</b>　底色按机甲绕开水面、最多走 12 步的到达时间估算。矿点能靠近，不能穿过。援军在两步内跟上时，该方提前一步计算。相差不超过一步算争夺。按陆地统计，不计分。</p>
  <p><b>视野覆盖</b>　斜纹显示机甲能看见的格子，含水面。距离平方不超过 77，地图两端相通。按全图统计。</p>
@@ -248,7 +248,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
  <select aria-label="播放速度">${[.125,.25,.5,1,2,4,8].map(v=>`<option value="${v}" ${v===1?'selected':''}>${v}×</option>`).join('')}</select></div>
  <div class="vJump">${shortcuts.map(e=>`<button type="button" data-jump="${events.indexOf(e)}" title="前往第 ${e.at} 回合前">${svg('flag')}${e.label} <b>${e.at}</b></button>`).join('')}</div></div></div>`
   $('.vTitle span').textContent=title
-  let canvas=$('.vStage canvas')
+  const canvas=$('.vStage canvas')
   const range=$('.vTimeline input'),speed=$('.vRun select')
   const help=$('.vHelp'),finish=$('.vFinish'),counter=$('.vCounter strong'),follow=$('[data-v=follow]')
   const sides=[$('.vS0 small'),$('.vS1 small')],scores=[...root.querySelectorAll('.vScore b')]
@@ -264,15 +264,10 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   if(reduced&&viewFlags.includes('cinema'))playing=false
   const cinemaButton=$('[data-v=cinema]'),endingTake=$('.vTakeEnd')
-  let cinema=false,returnMode='3d',idleTimer=0,holding=false,finishedTake=null
+  let cinema=false,idleTimer=0,finishedTake=null
   const alpha=()=>t===T?tail:t-Math.floor(t)
-  let field=createRadar(canvas,board,draw,film,venue),engine='map',switchId=0,notifyTimer,seekFrame=0,pendingTurn=0
-  let standby=null,expiry
-  function dropStandby(){
-    clearTimeout(expiry)
-    standby?.field.destroy()
-    standby=null
-  }
+  let notifyTimer,seekFrame=0,pendingTurn=0,preparing=true
+  const field=createField(canvas,board,draw,film,venue)
   const compact=matchMedia('(max-height:500px)')
   const graph=$('.vTrend canvas').getContext('2d'),panel=$('.vReport'),fog=$('.vFog')
   const moments=[...root.querySelectorAll('.vMoments button')]
@@ -280,14 +275,13 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     const row=$('[data-metric='+key+']')
     return {key,numbers:row.querySelectorAll('b'),meter:row.querySelector('i')}
   })
-  const notice=$('.vNotice'),styles=[...root.querySelectorAll('[data-mode]')]
+  const notice=$('.vNotice')
   const picker=$('.vLayers'),openLayers=$('[data-v=layers]'),legend=$('.vLegend')
   const layerRows=layers.map(([bit])=>({
     bit,button:$('[data-layer="'+bit+'"]'),row:$('[data-legend="'+bit+'"]'),
     values:[0,1,2].map(i=>$('[data-ratio="'+bit+'-'+i+'"]'))
   }))
   const startView=viewFlags.includes('blue')?0:viewFlags.includes('red')?1:-1
-  const requestedMode=viewFlags.find(s=>s==='map'||s==='3d')
   let bits=startView<0?Math.max(0,layerFlags.findIndex(k=>k&&viewFlags.includes(k))):0
   let expanded=false,calc,legendVersion=0
   function overlay(frame){
@@ -366,11 +360,10 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     if(cinema){
       if(finishedTake){endFeature();field.reset()}
       cinemaLayout(false)
-      if(returnMode==='map')switchMode('map',false)
     }else{
-      returnMode=engine
       cinemaLayout(true)
-      if(engine!=='3d')switchMode('3d',false)
+      if(!feature&&!reduced&&view===-1&&shortcuts.length)
+        notify('点「'+shortcuts.map(e=>e.label).join('」或「')+'」观看特写',1850)
     }
     pace();draw()
   }
@@ -427,83 +420,6 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     if(!cinema&&!compact.matches)plot(graph,frames,n)
     moments.forEach((b,i)=>b.classList.toggle('passed',events[i].at<=n))
   }
-  async function switchMode(next,save=true){
-    const token=switchId+1
-    // Reserve the opening shot until WebGL is ready. Controls still work
-    // during compilation, including pause, seeking and switching back.
-    holding=next==='3d'&&engine!=='3d'&&!!(cinema||feature||field.getGoal?.()?.front)
-    if(holding&&raf){cancelAnimationFrame(raf);raf=0}
-    try{await replaceMode(next,save)}
-    finally{
-      if(!disposed&&switchId===token){
-        if(cinema&&engine!=='3d')cinemaLayout(false)
-        holding=false
-        if(playing&&!raf)run(true)
-      }
-    }
-  }
-  async function replaceMode(next,save){
-    const token=++switchId
-    const paint=()=>styles.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===engine)))
-    if(save)try{sessionStorage.setItem('league-camera',next)}catch{}
-    function ready(){styles[1].disabled=false;styles[1].textContent='3D'}
-    if(engine===next){ready();notify('');paint();return}
-    let make=createRadar
-    let cached
-    if(next==='3d'&&standby){
-      if(standby.field.resume()){
-        cached=standby
-        standby=null
-      }
-      dropStandby()
-    }
-    if(next==='3d'&&!cached){
-      styles[1].disabled=true;styles[1].textContent='载入中'
-      notify(holding?'正在准备镜头…':'正在载入 3D 赛场，战术图可继续操作',0)
-      try{make=(await loadField()).createField}
-      catch{
-        if(!disposed&&token===switchId){ready();notify('3D 载入失败，仍可使用战术图')}
-        return
-      }
-    }
-    if(disposed||token!==switchId)return
-    const fresh=cached?.canvas??canvas.cloneNode(false)
-    if(!cached){fresh.removeAttribute('width');fresh.removeAttribute('height')}
-    let replacement
-    try{
-      replacement=cached?.field??make(fresh,board,draw,film,field.getWorld?.())
-      if(!cached&&replacement.prepare){
-        const wide=view<0&&!bits&&!cinema&&!feature&&field.getFollow()<0&&!(field.getSpot?.()>=0)
-        await replacement.prepare({wide})
-      }
-      if(disposed||token!==switchId){replacement.destroy();return}
-      const target=field.getFollow(),n=Math.floor(t)
-      layout(next,target)
-      canvas.after(fresh)
-      replacement.draw(frames[n],frames[n+1],alpha(),view,overlay(frames[n]))
-      if(target>=0)replacement.follow(target,field.getGoal?.())
-      else if(field.getSpot?.()>=0)replacement.spot(field.getSpot())
-      else if(replacement.getFollow()>=0)replacement.reset()
-      replacement.cinema?.(cinema,frames,feature?.shot)
-    }catch{
-      replacement?.destroy();fresh.remove()
-      if(!disposed&&token===switchId){ready();layout(engine,field.getFollow());notify('切换画面失败，请重试')}
-      return
-    }
-    if(engine==='3d'&&!document.hidden&&field.suspend?.()){
-      standby={field,canvas}
-      expiry=setTimeout(dropStandby,matchMedia('(pointer: coarse)').matches?12000:30000)
-    }else field.destroy()
-    canvas.remove()
-    field=replacement;canvas=fresh;engine=next
-    ready();paint();notify('');prev=0;draw()
-    if(cinema&&!feature&&!reduced&&view===-1&&shortcuts.length&&!viewFlags.includes('cinema')){
-      notify('点「'+shortcuts.map(e=>e.label).join('」或「')+'」观看特写',1850)
-    }
-  }
-  function layout(mode,id){
-    $('.vBody').classList.toggle('longMap',board.cols>board.rows*2&&!(field.getSpot?.()>=0)&&(mode==='map'||id<0))
-  }
   function icon(el,name,label){
     el.innerHTML=svg(name);el.title=label;el.setAttribute('aria-label',label)
   }
@@ -512,7 +428,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     icon(play,playing?'pause':t===T?'replay':'play',playing?'暂停':t===T?'重新播放':'播放')
   }
   function draw(){
-    if(disposed)return
+    if(disposed||preparing)return
     const n=Math.floor(t),f=frames[n]
     const layer=overlay(f)
     field.draw(f,frames[n+1],alpha(),view,layer)
@@ -523,7 +439,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       lastGroup=grouped
       lastSpot=cell
       lastCam=field.getFollow()
-      layout(engine,lastCam)
+      $('.vBody').classList.toggle('longMap',board.cols>board.rows*2&&cell<0&&lastCam<0)
       if(feature&&feature.id!==lastCam&&t<feature.at)endFeature()
       follow.setAttribute('aria-pressed',String(lastCam>=0))
       follow.querySelector('span').textContent=lastCam<0?'跟拍':grouped?'阵线':'#'+lastCam
@@ -553,7 +469,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   }
   function loop(now){
     raf=0
-    if(disposed||!playing||holding)return
+    if(disposed||!playing)return
     // Use one pacing decision for the HUD and the scene. Comparing a
     // second wall clock inside WebGL can discard the frame after a slow draw.
     if(prev&&now-prev<(field.frameInterval??14)){raf=requestAnimationFrame(loop);return}
@@ -586,7 +502,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   function run(enable){
     playing=enable;prev=0
     if(raf)cancelAnimationFrame(raf)
-    raf=playing&&!holding?requestAnimationFrame(loop):0
+    raf=playing&&!preparing?requestAnimationFrame(loop):0
     mode()
   }
   function seek(p,go=false){
@@ -621,7 +537,6 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     again:()=>{if(finishedTake)startTake(finishedTake)},
     resume:()=>{
       endFeature();field.reset();cinemaLayout(false)
-      if(returnMode==='map')switchMode('map',false)
       if(t<T)run(true)
       draw()
     },
@@ -632,7 +547,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
       const cell=field.getSpot?.()
       const shot=cell>=0?'spot-'+cell:view<0&&feature&&(t<feature.at||replay)?feature.flag:
         view<0&&field.getGoal?.()?.front?'front':''
-      link.hash=[share,String(n),cinema?'3d':engine,scope,shot,cinema?'cinema':'',playing||replay?'':'still'].filter(Boolean).join('/')
+      link.hash=[share,String(n),'3d',scope,shot,cinema?'cinema':'',playing||replay?'':'still'].filter(Boolean).join('/')
       try{await navigator.clipboard.writeText(link.href);if(!disposed)notify('已复制第 '+n+' 回合的链接')}
       catch{if(!disposed){history.replaceState(history.state,'',link);notify('已定位到当前回合，可复制地址栏链接')}}
     },
@@ -673,12 +588,12 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     if(expanded&&!e.target.closest('.vLayers'))menu(false)
     const el=e.target.closest('button')
     if(!el)return
-    const {v,jump,view:side,mode,layer}=el.dataset
+    const {v,jump,view:side,layer}=el.dataset
+    if(preparing&&v!=='back'&&v!=='pause')return
     if(layer!==undefined){
       if(view===-1&&(+layer===1||+layer===2)){bits^=+layer;updateLayers();draw()}
       return
     }
-    if(mode){switchMode(mode);return}
     if(side!==undefined)camera(Number(side))
     else if(jump!==undefined){
       if(view!==-1)return
@@ -688,6 +603,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     }else if(v)actions[v]?.()
   }
   function key(e){
+    if(preparing)return
     if(e.key==='Escape'&&expanded){menu(false);openLayers.focus();return}
     if(e.key==='Escape'&&!help.hidden){actions.hide();return}
     if(e.key==='Escape'&&cinema){toggleCinema();return}
@@ -697,7 +613,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     const fn={Space:toggle,ArrowLeft:actions.left,ArrowRight:actions.right,Home:actions.first,End:actions.last,KeyF:actions.full,KeyC:toggleCinema}[e.code]
     if(fn){e.preventDefault();fn()}
   }
-  function visibility(){if(document.hidden){dropStandby();run(false)}}
+  function visibility(){if(document.hidden)run(false)}
   // Coalesce fast scrubs. Paused controls and the expensive renderer should
   // never build several frames between successive screen refreshes.
   range.oninput=()=>{
@@ -711,29 +627,36 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
   document.addEventListener('keydown',key)
   document.addEventListener('fullscreenchange',fullscreen)
   document.addEventListener('visibilitychange',visibility)
-  camera(startView);fullscreen()
   const spot=viewFlags.find(s=>/^spot-\d{1,6}$/.test(s))
   const cell=spot?Number(spot.slice(5)):-1
-  if(cell>=0&&cell<board.rows*board.cols)field.spot(cell)
-  // Only replay known events in the full observer view. An explicit map or
-  // 3D link without a shot stays wide even when very close to a capture.
-  const mark=!spot&&view<0&&events.find(e=>e.at>t&&e.at-t<=24&&(
+  // Legacy /map links retain their turn, perspective and shot in the 3D viewer.
+  const mark=!spot&&startView<0&&events.find(e=>e.at>t&&e.at-t<=24&&(
     viewFlags.includes(shotFlag(e))||(!viewFlags.length&&t>0&&e.label==='破城'&&film.u[e.id][1]<=t)))
   const highlight=mark&&(mark.label==='破城'?mark:clashFocus(film,frames,board,mark))
-  if(highlight&&highlight.id!=null&&film.u[highlight.id][1]<=t){
-    direct(highlight);draw()
-  }else if(!spot&&view<0&&viewFlags.includes('front')){
-    const front=frontFocus(frames[Math.floor(t)],board)
-    if(front){field.follow(front.id,front.goal);draw()}
+  function start(){
+    if(disposed)return
+    preparing=false
+    root.classList.toggle('preparing',false)
+    camera(startView);fullscreen()
+    if(cell>=0&&cell<board.rows*board.cols){
+      field.spot(cell);draw()
+    }else if(highlight&&highlight.id!=null&&film.u[highlight.id][1]<=t){
+      direct(highlight);draw()
+    }else if(!spot&&view<0&&viewFlags.includes('front')){
+      const front=frontFocus(frames[Math.floor(t)],board)
+      if(front){field.follow(front.id,front.goal);draw()}
+    }
+    if(viewFlags.includes('cinema')){cinemaLayout(true,true);draw()}
+    run(playing)
   }
-  let preference=requestedMode
-  if(!preference)try{preference=sessionStorage.getItem('league-camera')}catch{}
-  if(viewFlags.includes('cinema')){
-    cinemaLayout(true,true)
-    preference='3d'
-  }
-  if(preference==='3d'||(!preference&&highlight))switchMode('3d',false)
-  run(playing)
+  // Compile before the first draw. A slow device must not skip the opening turn.
+  if(field.prepare){
+    root.classList.toggle('preparing',true)
+    const wide=startView<0&&!bits&&!spot&&!highlight&&!viewFlags.includes('cinema')&&!viewFlags.includes('front')
+    field.prepare({wide}).then(start).catch(()=>{
+      if(!disposed)onError(Error('3D 赛场初始化失败，请重新加载。'))
+    })
+  }else start()
   return ()=>{
     disposed=true
     speed.onchange=null
@@ -743,7 +666,7 @@ export function viewer({root,film,map,mapId,teams,title,back,turn=0,viewFlags=[]
     for(const type of wake)root.removeEventListener(type,revealControls)
     root.classList.toggle('cinema',false);root.classList.toggle('quiet',false)
     if(seekFrame)cancelAnimationFrame(seekFrame)
-    dropStandby()
+    root.classList.toggle('preparing',false)
     field.destroy()
     if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
     root.removeEventListener('click',press)
